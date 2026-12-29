@@ -10,11 +10,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Blank_link</AssemblyName><RootNamespace>BlankLink.Client</RootNamespace>
     <ApplicationIcon>..\Brand\Blank_link.ico</ApplicationIcon>
-    <Product>Blank_link</Product><Version>4.1.0</Version>
+    <Product>Blank_link</Product><Version>4.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
-    <ProjectReference Include="..\Access\Access.csproj"/>
+    <Compile Include="..\Contracts\AccessPass.cs" Link="AccessPass.cs"/>
+    <Compile Include="..\Contracts\Vault.cs" Link="Vault.cs"/>
     <Compile Remove="ArtMaker\**\*.cs"/>
     <Compile Include="..\Contracts\TrayMenu.cs" Link="TrayMenu.cs"/>
     <Resource Include="..\Brand\Blank_link.ico" Link="Blank_link.ico"/>

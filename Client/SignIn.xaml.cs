@@ -1,50 +1,14 @@
 using System.Windows;
-using System.IO;
 using System.Diagnostics;
 using System.Windows.Media;
-using BlankLink.Access;
 
 namespace BlankLink.Client;
-
-internal sealed class LocalSession(Store store)
-{
-    private readonly string path=Path.Combine(store.Folder,"desktop.bin");
-    private string? token;
-    internal Account? User {get;private set;}
-    internal string? BotName=>store.ReadService() is {Active:true} bot && Store.ValidName(bot.UserName)?bot.UserName:null;
-    internal bool Restore()
-    {
-        token=Vault.Read(path);
-        return Valid();
-    }
-    internal bool Valid()
-    {
-        User=store.Verify(token);
-        return User!=null;
-    }
-    internal bool Login(string username,string pass)
-    {
-        if(BotName is null)return false;
-        var grant=store.Login(username,pass);
-        if(grant==null)return false;
-        try{Vault.Write(path,grant.Token);}
-        catch{store.EndSession(grant.Token);throw;}
-        User=grant.Account;token=grant.Token;return true;
-    }
-    internal void Logout()
-    {
-        store.EndSession(token);
-        token=null;User=null;
-        if(File.Exists(path))File.Delete(path);
-    }
-}
 
 public partial class SignIn:Window
 {
     readonly LocalSession? session;
-    string? handle;
     bool signing;
-    internal SignIn(LocalSession? session,string? previewName=null,Edition? theme=null)
+    internal SignIn(LocalSession? session,Edition? theme=null)
     {
         InitializeComponent();
         this.session=session;
@@ -59,17 +23,8 @@ public partial class SignIn:Window
                 Width*=scale;Height*=scale;
             }
         }
-        State(previewName??session?.BotName);
         Loaded+=(_,_)=>User.Focus();
         Closing+=(_,e)=>{if(signing)e.Cancel=true;};
-    }
-    void State(string? name)
-    {
-        handle=name;
-        bool ready=name!=null;
-        User.IsEnabled=Secret.IsEnabled=Submit.IsEnabled=ready;
-        Telegram.Content=ready?"Открыть @"+name:"Проверить подключение бота";
-        Hint.Text=ready?"Для регистрации нажмите в боте «Старт», затем «Получить логин и пароль».":"На этом ПК ещё нет бота. Откройте Blank_link.Bot.exe и подтвердите владельца.";
     }
     void Error(string text)
     {
@@ -81,11 +36,9 @@ public partial class SignIn:Window
         if(session==null)return;
         try
         {
-            State(session.BotName);
-            if(handle!=null)Process.Start(new ProcessStartInfo("https://t.me/"+handle+"?start=windows"){UseShellExecute=true});
-            else Error("Бот пока не подключён к этой учётной записи Windows.");
+            Process.Start(new ProcessStartInfo(session.BotLink){UseShellExecute=true});
         }
-        catch{Error("Не удалось открыть Telegram. Перейдите к боту вручную.");}
+        catch{Error("Не удалось открыть Telegram. Проверьте браузер по умолчанию и нажмите кнопку ещё раз.");}
     }
     private async void Verify(object sender,RoutedEventArgs e)
     {
@@ -97,9 +50,9 @@ public partial class SignIn:Window
         try
         {
             ok=await Task.Run(()=>session.Login(login,password));
-            if(!ok)Error("Проверьте логин и пароль. После пяти ошибок подождите 90 секунд.");
+            if(!ok)Error("Данные не подошли. Снова откройте бота из этого окна и получите пароль.");
         }
-        catch{Error("Локальная база недоступна. Проверьте права Windows и повторите вход.");}
+        catch{Error("Не удалось сохранить вход. Проверьте доступ к профилю Windows.");}
         finally{signing=false;Secret.Clear();Submit.Content="Войти";Submit.IsEnabled=true;}
         if(ok)DialogResult=true;
         else Secret.Focus();

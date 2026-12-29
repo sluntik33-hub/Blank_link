@@ -13,7 +13,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
-    <ProjectReference Include="..\Access\Access.csproj"/>
+    <Compile Include="..\Contracts\AccessPass.cs" Link="AccessPass.cs"/>
+    <Compile Include="..\Contracts\Vault.cs" Link="Vault.cs"/>
     <Compile Include="..\Client\*.cs" Exclude="..\Client\App.xaml.cs" Link="%(Filename)%(Extension)"/>
     <Compile Include="..\Contracts\TrayMenu.cs" Link="TrayMenu.cs"/>
     <ApplicationDefinition Include="..\Client\App.xaml" Link="App.xaml"/>

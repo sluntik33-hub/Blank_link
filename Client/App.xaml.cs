@@ -6,13 +6,12 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using BlankLink.Access;
 
 namespace BlankLink.Client;
 
 public partial class App : Application
 {
-    private const string OpenSignal=@"Local\BlankLinkOpen-4.1";
+    private const string OpenSignal=@"Local\BlankLinkOpen-4.2";
     private Mutex? instance;
     private EventWaitHandle? wake;
 
@@ -39,7 +38,7 @@ public partial class App : Application
             {
                 // The sign-in dialog and the Telegram link run at normal integrity.
                 // No login, password or bearer token crosses the UAC command line.
-                if (!TryRestoreWindow() && Authenticate(new LocalSession(new Store())))
+                if (!TryRestoreWindow() && Authenticate(new LocalSession()))
                 {
                     using var launched = Process.Start(new ProcessStartInfo(Environment.ProcessPath!)
                         { UseShellExecute = true, Verb = "runas", Arguments = "--open-session" });
@@ -63,10 +62,10 @@ public partial class App : Application
 
         try
         {
-            var session=new LocalSession(new Store());
+            var session=new LocalSession();
             if (afterLogin && !session.Restore())
             {
-                MessageBox.Show("Вход не найден. Запустите клиент и бота в одной учётной записи Windows и подтвердите UAC этой же записью.", "Blank_link");
+                MessageBox.Show("Сеанс не найден. Войдите заново и подтвердите запрос Windows под той же учётной записью.", "Blank_link");
                 Shutdown(1);
                 return;
             }
@@ -98,7 +97,7 @@ public partial class App : Application
                 using (signal) return signal.Set();
             if (!EventWaitHandle.TryOpenExisting(@"Local\BlankLinkOpen",out var older)) return false;
             older.Dispose();
-            MessageBox.Show("Уже открыта предыдущая версия. В меню значка Blank_link в трее выберите «Выйти». Затем откройте Blank_link 4.1.", "Blank_link");
+            MessageBox.Show("Уже открыта предыдущая версия. В меню значка Blank_link в трее выберите «Выйти». Затем откройте Blank_link 4.2.", "Blank_link");
             return true;
         }
         catch (UnauthorizedAccessException) { return false; }
@@ -139,7 +138,7 @@ public partial class App : Application
                     await Preview(path,Edition.Dark,true);
                     break;
                 case "--verify-signin":
-                    var auth=new SignIn(null,"Blank_link_bot",Edition.Dark){ShowInTaskbar=false,Opacity=0,ShowActivated=false};
+                    var auth=new SignIn(null,Edition.Dark){ShowInTaskbar=false,Opacity=0,ShowActivated=false};
                     auth.Show();
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                     SavePreview(auth,path);

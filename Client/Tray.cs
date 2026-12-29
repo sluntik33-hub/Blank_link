@@ -36,7 +36,7 @@ public partial class MainWindow
             SetStatus("Не удалось проверить вход. Повторим через 45 секунд.",true);
             if(++readFailures<3)return false;
         }
-        // A password change or deletion also invalidates a hidden running instance.
+        // End an expired session even when the window is in the tray.
         Quit();
         return false;
     }

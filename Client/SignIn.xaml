@@ -23,8 +23,8 @@
             </DockPanel>
             <TextBlock Text="Вход в приложение" FontFamily="{StaticResource Display}" FontWeight="SemiBold" FontSize="24" Margin="0,35,0,11"/>
             <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="{DynamicResource Sub}" LineHeight="22" MinHeight="52"
-                       Text="Получите логин и пароль в Telegram. В боте нажмите «Старт», затем «Получить логин и пароль»."/>
-            <Button x:Name="Telegram" HorizontalAlignment="Stretch" Content="Открыть Telegram" Click="OpenBot" Padding="14,13"
+                       Text="Откройте бота, нажмите «Старт», затем «Получить логин и пароль». Введите их в этом окне в течение 15 минут."/>
+            <Button x:Name="Telegram" HorizontalAlignment="Stretch" Content="Открыть Telegram-бота" Click="OpenBot" Padding="14,13"
                     Background="{DynamicResource Chip}" Foreground="{DynamicResource Accent}" Margin="0,9,0,22"/>
             <TextBlock Text="Логин" FontWeight="Medium"/>
             <Border CornerRadius="11" BorderThickness="1" Background="{DynamicResource TrackBack}" BorderBrush="{DynamicResource InputEdge}" Margin="0,8,0,17">
@@ -37,7 +37,7 @@
                              Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}" FontSize="16"/>
             </Border>
             <TextBlock x:Name="Notice" Height="50" Style="{StaticResource Small}" TextWrapping="Wrap" LineHeight="19"
-                       AutomationProperties.LiveSetting="Polite" Text="Вход сохранится на этом ПК на 30 дней. Сменить пароль можно в боте командой /password."/>
+                       AutomationProperties.LiveSetting="Polite" Text="Вход сохранится в вашем профиле Windows на 30 дней."/>
             <Button x:Name="Submit" Content="Войти" Click="Verify" IsDefault="True" FontSize="16" Padding="16,14" Background="#265BE2" Foreground="White"/>
         </StackPanel>
     </Border>

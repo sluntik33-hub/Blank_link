@@ -9,9 +9,9 @@
 Сравните их на своём подключении и запустите подходящий одной кнопкой.</p>
 
 <p align="center">
-  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.1.0/Blank_link-4.1-win-x64.zip"><strong>↓ Скачать Blank_link 4.1 для Windows x64</strong></a> &nbsp;·&nbsp;
-  <a href="docs/bot.md">Настроить бота</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.1.0/Blank_link-4.1.mp4">Видео · 21 с</a>
+  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2-win-x64.zip"><strong>↓ Скачать Blank_link 4.2 для Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="docs/bot.md">Вход через Telegram</a> &nbsp;·&nbsp;
+  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2.mp4">Видео · 21 с</a>
 </p>
 
 <p align="center">
@@ -21,18 +21,17 @@
   </picture>
 </p>
 
-> [!IMPORTANT]
-> Для первого входа нужен **свой Telegram-бот**. Клиент и бот работают на одном ПК под одной учётной записью Windows. Регистрация хранится локально. Собственный сервер, домен и отдельная установка .NET не нужны.
-
 ## Первый запуск
 
-1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.1.0/Blank_link-4.1-win-x64.zip)** и распакуйте целиком. Внутри готовы к запуску `Blank_link.Bot.exe` и `Blank_link.exe`. Иллюстрированная инструкция `Первый запуск.html` открывается без интернета. В архиве GitHub «Source code» находятся исходники.
-2. Создайте бота у [@BotFather](https://t.me/BotFather) командой `/newbot`. Вставьте выданный токен в **Blank_link.Bot.exe** и нажмите **Подключить бота**.
-3. Нажмите **Открыть Telegram → Старт**. Сравните числовой ID в чате и на ПК. Если он ваш и совпадает, нажмите **Подтвердить мой ID**.
-4. В личном чате со своим ботом отправьте `/start` и нажмите **Получить логин и пароль**. Этот шаг нужен и владельцу.
-5. Откройте **Blank_link.exe**, введите полученные логин и пароль. Для запуска сетевого модуля подтвердите запрос Windows под той же учётной записью.
+1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
+2. Нажмите **Открыть Telegram-бота**. В чате с **@Blank_link_bot** нажмите **Старт**, затем **Получить логин и пароль**.
+3. Введите полученные данные в том же окне Blank_link в течение 15 минут. Подтвердите запрос Windows для запуска сетевого модуля.
 
-[Пошаговая настройка с иллюстрациями](docs/bot.md) · [Что делать при ошибке](docs/faq.md) · [Проверка SHA-256](docs/faq.md#sha256)
+<p align="center"><img src="docs/images/telegram-signin.png" width="370" alt="Вход в Blank_link. Кнопка открытия Telegram-бота и два поля для логина и пароля."></p>
+
+Клиент использует официального бота проекта. Для выдачи нового пароля панель бота должна работать на компьютере владельца. Сеанс Windows сохраняется на 30 дней.
+
+[Вход через Telegram](docs/bot.md) · [Частые вопросы](docs/faq.md) · [Проверка SHA-256](docs/faq.md#sha256)
 
 ## Как выбрать профиль
 
@@ -64,9 +63,9 @@ Blank_link использует встроенный Zapret с WinDivert и со
 
 ## Полезные ссылки
 
-- [Скачать релиз 4.1 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.1.0)
-- [Команды бота, права владельца и локальные данные](docs/bot.md#commands)
-- [Обновление с 4.0 и частые вопросы](docs/faq.md)
+- [Скачать релиз 4.2 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.2.0)
+- [Вход, защита пароля и данные в Telegram](docs/bot.md)
+- [Обновление и частые вопросы](docs/faq.md)
 - [Сборка из исходников и тесты](docs/build.md)
 - [Компоненты, исходники зависимостей и лицензии](docs/components.md)
 

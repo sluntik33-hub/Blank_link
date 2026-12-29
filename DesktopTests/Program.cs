@@ -6,8 +6,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using BlankLink.Access;
-using Microsoft.Data.Sqlite;
+using BlankLink.Login;
+using System.Security.Cryptography;
 using static BlankLink.Client.App;
 
 namespace BlankLink.Client;
@@ -80,23 +80,28 @@ public partial class App : Application
             string? shots = args.Args.FirstOrDefault();
             if (shots != null) Directory.CreateDirectory(shots);
             var clock = new DesktopClock();
-            var store = new Store(root,clock);
-            var identity = new LocalSession(store);
+            using var issuer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            string key = Convert.ToBase64String(issuer.ExportSubjectPublicKeyInfo());
+            var identity = new LocalSession(root, key, clock);
+            string login = "bl-0123456789ab";
+            string password = AccessPass.Issue(issuer, login, identity.Challenge, clock.GetUtcNow().ToUnixTimeSeconds());
             Require(!identity.Restore(), "clean Windows profile needs login");
-            var login = new SignIn(identity, theme:Edition.Dark)
-                { ShowActivated = false, Opacity = 0, ShowInTaskbar = false };
-            Require(!login.Submit.IsEnabled, "wait for bot setup");
-            login.Close();
-            var person = new Person(6000000100, "Демонстрационная проверка длинного имени", "Аккаунт", "demo", false);
-            store.Configure(1000001, "Blank_link_test_bot");
-            store.BindOwner(1000001, person.Id);
-            var secret = store.Issue(person, false)!;
+            Require(identity.BotLink.StartsWith("https://t.me/Blank_link_bot?start=win_"), "opens the official bot");
+            Require(!identity.Login("123456", "123456"), "reject random numbers");
+            Require(!identity.Login(login, new string('A', AccessPass.Length)), "reject unsigned password of correct length");
+            Require(!identity.Login("bl-0123456789ac", password), "reject valid password with another login");
+            Require(!new LocalSession(root, key, clock).Login(login, password), "reject password from another window");
+            using var wrongIssuer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            Require(!identity.Login(login, AccessPass.Issue(wrongIssuer, login, identity.Challenge,
+                clock.GetUtcNow().ToUnixTimeSeconds())), "reject password from another issuer");
+            Require(!identity.Login(login, AccessPass.Issue(issuer, login, identity.Challenge,
+                clock.GetUtcNow().ToUnixTimeSeconds() - AccessPass.SignInSeconds)), "reject expired password on first login");
             var form = new SignIn(identity, theme:Edition.Light)
                 { ShowActivated = false, Opacity = 0, ShowInTaskbar = false };
             form.Loaded += (_,_) =>
             {
-                form.User.Text = secret.Login;
-                form.Secret.Password = secret.Password;
+                form.User.Text = login;
+                form.Secret.Password = password;
                 Click(form.Submit);
             };
             var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
@@ -105,8 +110,8 @@ public partial class App : Application
             bool accepted = form.ShowDialog() == true;
             timeout.Stop();
             Require(accepted && form.Secret.Password.Length == 0 && identity.Valid(), "WPF form login and password field cleared");
-            var restored = new LocalSession(new Store(root,clock));
-            Require(restored.Restore() && restored.User?.Id == person.Id, "restart with protected session");
+            var restored = new LocalSession(root, key, clock);
+            Require(restored.Restore() && restored.User?.Login == login, "restart with protected session");
             using var signal = new EventWaitHandle(false, EventResetMode.AutoReset);
             var main = new MainWindow(Edition.Dark)
             {
@@ -118,15 +123,17 @@ public partial class App : Application
             var again = new MainWindow(Edition.Dark)
                 { Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             MainWindow = again;
-            Require(store.Issue(person,true)==null && identity.Valid(), "reset cooldown keeps current login");
-            clock.Advance(31);
-            await again.Exercise(identity,signal,shots,true,()=>Require(store.Issue(person,true)!=null, "password reset accepted"));
-            Require(!new LocalSession(store).Restore(), "cannot restore after password reset");
-            clock.Advance(31);
-            var last = store.Issue(person, true)!;
-            Require(identity.Login(last.Login,last.Password), "new password logs in");
+            clock.Advance(16 * 60);
+            Require(new LocalSession(root, key, clock).Restore(), "restore does not depend on 15-minute sign-in code");
+            await again.Exercise(identity, signal, shots, true,
+                () => clock.Advance((int)AccessPass.SessionSeconds));
+            Require(!new LocalSession(root, key, clock).Restore(), "cannot restore after access expires");
+            password = AccessPass.Issue(issuer, login, identity.Challenge, clock.GetUtcNow().ToUnixTimeSeconds());
+            Require(identity.Login(login, password), "new password logs in");
             identity.Logout();
-            Require(!new LocalSession(store).Restore() && !File.Exists(Path.Combine(root,"desktop.bin")), "logout removes saved session");
+            Require(!new LocalSession(root, key, clock).Restore() && !File.Exists(Path.Combine(root,"windows-access.bin")),
+                "logout removes saved session");
+            Require(!identity.Login(login, password), "logout invalidates the previous sign-in request");
             for(int i=0;i<60 && SceneWorker.Count>0;i++)await Task.Delay(25);
             Require(SceneWorker.Count==0,"released every scene worker");
             Console.WriteLine($"PASS {checks} desktop checks");
@@ -138,7 +145,6 @@ public partial class App : Application
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             foreach(string path in Directory.EnumerateFiles(root)) File.Delete(path);
             Directory.Delete(root);
             Shutdown(code);
@@ -208,7 +214,7 @@ public partial class MainWindow
             else
             {
                 revokeAction!();
-                Require(!CheckSession(),"react to password reset while hidden");
+                Require(!CheckSession(),"react to access expiry while hidden");
             }
             await ended.Task.WaitAsync(TimeSpan.FromSeconds(6));
             Require(child.WaitForExit(2000) && !engine.Running && shell==null && checkTimer?.IsEnabled==false,

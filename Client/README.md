@@ -1,6 +1,6 @@
-# Blank_link 4.1 для Windows
+# Blank_link 4.2 для Windows
 
-Blank_link.exe совмещает десять сетевых профилей и проверку доступности Discord, YouTube и SoundCloud. В комплекте есть среда .NET 8 и сетевой модуль на основе Flowseal 2.0.0. [Настройка бота](../docs/bot.md) · [Сборка](../docs/build.md) · [На главную](../README.md)
+Blank_link.exe совмещает десять сетевых профилей и проверку доступности Discord, YouTube и SoundCloud. В комплекте есть среда .NET 8 и сетевой модуль на основе Flowseal 2.0.0. [Вход через Telegram](../docs/bot.md) · [Сборка](../docs/build.md) · [На главную](../README.md)
 
 ## Фон и кнопка
 
