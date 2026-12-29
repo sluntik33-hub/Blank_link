@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <RootNamespace>BlankLink.Client</RootNamespace>
+    <ApplicationManifest>..\Client\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
+    <ProjectReference Include="..\Access\Access.csproj"/>
+    <Compile Include="..\Client\*.cs" Exclude="..\Client\App.xaml.cs" Link="%(Filename)%(Extension)"/>
+    <Compile Include="..\Contracts\TrayMenu.cs" Link="TrayMenu.cs"/>
+    <ApplicationDefinition Include="..\Client\App.xaml" Link="App.xaml"/>
+    <Page Include="..\Client\*.xaml" Exclude="..\Client\App.xaml" Link="%(Filename)%(Extension)"/>
+    <Resource Include="..\Brand\Blank_link.ico" Link="Blank_link.ico"/>
+    <Resource Include="..\Brand\Blank_link.png" Link="Blank_link.png"/>
+    <Resource Include="..\Client\Art\*.png" Exclude="..\Client\Art\PrismFar*.png;..\Client\Art\PrismNear*.png" Link="Art\%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="..\Client\*.glsl" LogicalName="%(Filename)%(Extension)" />
+    <Resource Include="..\Client\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="..\Client\Flowseal.zip" LogicalName="Flowseal.zip"/>
+    <EmbeddedResource Include="..\Client\Flowseal-LICENSE.txt" LogicalName="Flowseal-LICENSE.txt"/>
+  </ItemGroup>
+</Project>

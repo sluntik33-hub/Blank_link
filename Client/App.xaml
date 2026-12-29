@@ -1,0 +1,21 @@
+<Application x:Class="BlankLink.Client.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <FontFamily x:Key="BodyFace">pack://application:,,,/Fonts/#Onest</FontFamily>
+        <FontFamily x:Key="Display">pack://application:,,,/Fonts/#Unbounded</FontFamily>
+        <Style TargetType="ToolTip">
+            <Setter Property="HasDropShadow" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Background="{DynamicResource Tip}" CornerRadius="10" BorderBrush="{DynamicResource Edge}"
+                                BorderThickness="1" Padding="13,10">
+                            <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" MaxWidth="390" FontSize="13"
+                                       FontFamily="{StaticResource BodyFace}" TextOptions.TextFormattingMode="Ideal" FontWeight="Medium" Foreground="{DynamicResource Ink}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>

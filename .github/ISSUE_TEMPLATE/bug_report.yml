@@ -1,0 +1,47 @@
+name: Ошибка в Blank_link
+description: Сообщить о проблеме с запуском, ботом, тестом профилей или интерфейсом
+title: "[Ошибка] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Это публичное обращение. Скройте логин, пароль, токен, ID и имена людей.
+        Не прикладывайте базу, ключи сеанса, одноразовые ссылки или полные папки программы.
+        Сначала проверьте [ответы на частые вопросы](https://github.com/sluntik33-hub/Blank_link/blob/main/docs/faq.md).
+  - type: input
+    id: version
+    attributes:
+      label: Версия Blank_link и Windows
+      placeholder: "Например, Blank_link 4.1.0, Windows 11 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: section
+    attributes:
+      label: На каком этапе возникла ошибка?
+      options:
+        - Загрузка или распаковка
+        - Настройка бота и регистрация
+        - Вход в приложение или UAC
+        - Тест и выбор профилей
+        - Запуск или остановка профиля
+        - Внешний вид и анимация
+        - Другое
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для повтора
+      placeholder: |
+        1. Открываю…
+        2. Нажимаю…
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что ожидали и что произошло?
+      description: Укажите сообщение об ошибке без личных данных.
+    validations:
+      required: true

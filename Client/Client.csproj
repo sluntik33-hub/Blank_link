@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile><DebugType>none</DebugType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Blank_link</AssemblyName><RootNamespace>BlankLink.Client</RootNamespace>
+    <ApplicationIcon>..\Brand\Blank_link.ico</ApplicationIcon>
+    <Product>Blank_link</Product><Version>4.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
+    <ProjectReference Include="..\Access\Access.csproj"/>
+    <Compile Remove="ArtMaker\**\*.cs"/>
+    <Compile Include="..\Contracts\TrayMenu.cs" Link="TrayMenu.cs"/>
+    <Resource Include="..\Brand\Blank_link.ico" Link="Blank_link.ico"/>
+    <Resource Include="..\Brand\Blank_link.png" Link="Blank_link.png"/>
+    <Resource Include="Art\*.png" Exclude="Art\PrismFar*.png;Art\PrismNear*.png"/>
+    <EmbeddedResource Include="*.glsl" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Flowseal.zip" LogicalName="Flowseal.zip"/>
+    <EmbeddedResource Include="Flowseal-LICENSE.txt" LogicalName="Flowseal-LICENSE.txt"/>
+    <Resource Include="Fonts\*.ttf"/><Resource Include="Fonts\*.txt"/>
+  </ItemGroup>
+</Project>
