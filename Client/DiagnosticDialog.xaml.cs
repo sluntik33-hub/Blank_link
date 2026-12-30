@@ -17,6 +17,7 @@ public partial class DiagnosticDialog : Window
     {
         if(active!=null){active.Cancel();return;}
         using var cancel=new CancellationTokenSource();
+        SendReport.Visibility=Visibility.Collapsed;
         active=cancel;Place.IsEnabled=Full.IsEnabled=false;Go.Content="Отменить";Report.Clear();
         Status.Text="Идёт проверка…";
         try
@@ -24,12 +25,30 @@ public partial class DiagnosticDialog : Window
             if(!string.IsNullOrWhiteSpace(Place.Text))Append("Город / провайдер (со слов пользователя): "+Place.Text.Trim());
             await check(Full.IsChecked==true,Append,cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
-            try{Clipboard.SetText(Report.Text);Status.Text="Отчёт скопирован";}
-            catch(System.Runtime.InteropServices.COMException){Report.SelectAll();Report.Focus();Status.Text="Буфер занят. Нажмите Ctrl+C.";}
+            SendReport.Visibility=Visibility.Visible;
+            Status.Text="Проверка завершена";
         }
         catch(OperationCanceledException){Status.Text="Проверка отменена";}
         catch(Exception ex){Append(Diagnostics.SafeError(ex));Status.Text="Проверка прервана";}
         finally{active=null;Place.IsEnabled=Full.IsEnabled=true;Go.Content="Проверить снова";}
+    }
+    void SendComplaint(object sender, RoutedEventArgs args)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog {
+            FileName="Blank_link-report.txt", Filter="Текстовый отчёт|*.txt",
+            Title="Сохраните отчёт и прикрепите его в чате @Blank_link_bot"
+        };
+        if (dialog.ShowDialog(this)!=true) return;
+        try
+        {
+            System.IO.File.WriteAllText(dialog.FileName,Report.Text);
+            Status.Text="Прикрепите файл в чате @Blank_link_bot и дождитесь номера жалобы.";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                $"https://t.me/{OfficialBot.Name}") { UseShellExecute=true });
+        }
+        catch (System.ComponentModel.Win32Exception) { Status.Text="Файл сохранён. Отправьте его вручную в @Blank_link_bot."; }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        { Status.Text="Не удалось записать файл. Выберите другую папку."; }
     }
 }
 
