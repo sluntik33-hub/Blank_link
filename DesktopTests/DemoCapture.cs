@@ -134,31 +134,6 @@ public partial class MainWindow
             Hold(3,Moon);
             OpenSettings(true);view.UpdateLayout();film.Release();
         }
-        using(var agent=new ParticleGL(ParticleModel.Create()))
-        {
-            var motion=new ParticleMotion();
-            int aw=(int)(Agent.ActualWidth*1.32),ah=(int)(Agent.ActualHeight*1.32);
-            var f=new AgentFrame(aw,ah,1.32f,AgentColors.From(edition,visualStyle),mode,default,true,true,0,dt);
-            int pulse=0;
-            byte[] cloud=new byte[aw*ah*4];
-            void Bust()
-            {
-                Point p=view.TranslatePoint(film.Cursor,Agent);
-                var mp=new Vector2((float)p.X*1.32f-.5f*aw,.521f*ah-(float)p.Y*1.32f)/f.Unit;
-                var frame=f with {Pointer=mp,Mode=mode,Pulse=pulse};
-                motion.Update(frame);
-                agent.Draw(frame,motion,cloud);
-                Agent.FilmFrame(frame,cloud);
-                film.Shot();
-            }
-            Track(33,On(Agent,83,115),Bust,-32);
-            Track(22,On(Agent,Agent.ActualWidth*.5,Agent.ActualHeight*.32),Bust,27);
-            film.Press();pulse++;Hold(4,Bust);film.Release();
-            Track(25,On(Agent,Agent.ActualWidth-62,124),Bust,-53);
-            Track(20,Center(ShowBackground),Bust,-9);
-            film.Press();Hold(3,Bust);film.Release();
-            ShowBackground.IsChecked=true;view.UpdateLayout();
-        }
         using(var space=new BeltGL())
         {
             float u=BeltFrame.Unit(640,430);

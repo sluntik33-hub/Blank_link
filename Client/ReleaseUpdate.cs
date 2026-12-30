@@ -64,14 +64,13 @@ internal static class ReleaseUpdate
         if(!Newer(release))return false;
 
         using var cancel=new CancellationTokenSource();
-        var label=new TextBlock{Text="Загрузка…",Margin=new Thickness(18)};
-        var progress=new Window{Title="Обновление Blank_link",Width=330,Height=105,Content=label,
-            WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize};
+        var progress=new DownloadWindow();
         progress.Closed+=(_,_)=>cancel.Cancel();
         progress.Show();
         try
         {
-            string helper=await Stage(release,new Progress<long>(size=>label.Text=$"Загружено {size/1048576} МБ"),cancel.Token);
+            string helper=await Stage(release,new Progress<(long,long?)>(progress.Update),cancel.Token);
+            await progress.Complete(cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             var start=new ProcessStartInfo(helper){UseShellExecute=false};
             start.ArgumentList.Add("--apply-release");start.ArgumentList.Add(Environment.ProcessPath!);
@@ -83,7 +82,7 @@ internal static class ReleaseUpdate
         finally{progress.Close();}
     }
 
-    static async Task<string> Stage(ReleaseInfo info,IProgress<long> progress,CancellationToken ct)
+    static async Task<string> Stage(ReleaseInfo info,IProgress<(long,long?)> progress,CancellationToken ct)
     {
         var dir=Directory.CreateTempSubdirectory("BlankLinkUpdate-");
         string zip=Path.Combine(dir.FullName,"release.zip"), exe=Path.Combine(dir.FullName,"Blank_link.exe");
@@ -99,7 +98,7 @@ internal static class ReleaseUpdate
                 while((n=await input.ReadAsync(buffer,ct))>0){
                     if(output.Length+n>Limit)throw new InvalidDataException("Архив слишком большой.");
                     await output.WriteAsync(buffer.AsMemory(0,n),ct);
-                    if(output.Length>=next){progress.Report(output.Length);next=output.Length+1048576;}
+                    if(output.Length>=next){progress.Report((output.Length,response.Content.Headers.ContentLength));next=output.Length+1048576;}
                 }
             }
             await Task.Run(()=>{

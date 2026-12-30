@@ -206,18 +206,7 @@ public partial class App : Application
                             throw new InvalidOperationException($"Не применилось оформление {style.Title} / {theme}.");
                         SavePreview(window,Path.Combine(path,$"{style.Id}-{theme}.png"));
                         window.OpenSettings(true);
-                        if(style.Id==VisualStyle.Orbit)
-                        {
-                            foreach(AgentMode id in Enum.GetValues<AgentMode>())
-                            {
-                                window.SetMode(id);
-                                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                                await window.WaitForScene();
-                                SavePreview(window,Path.Combine(path,$"Agent-{id}-{theme}.png"));
-                            }
-                            window.SetMode(AgentMode.Idle);
-                        }
-                        window.ShowBackground.IsChecked=true;
+
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         await window.WaitForScene();
                         SavePreview(window,Path.Combine(path,$"Settings-{style.Id}-{theme}.png"));

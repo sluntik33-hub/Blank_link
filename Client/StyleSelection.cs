@@ -16,7 +16,6 @@ public partial class MainWindow
     {
         if(SceneBox.SelectedItem is not StyleInfo choice || visualStyle==choice)return;
         visualStyle=choice;
-        if(settingsOpen)ShowBackground.IsChecked=true;
         Palette.Apply(Resources,edition,choice);
         LoadDial();
         SyncScene();

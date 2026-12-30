@@ -32,7 +32,10 @@ public partial class MainWindow
             var info=await ReleaseUpdate.Latest();
             if(closing || Busy || !IsVisible)return;
             if(!ReleaseUpdate.Newer(info)){
-                if(manual && IsActive)MessageBox.Show(this,"Установлена актуальная версия "+ReleaseUpdate.Installed.ToString(3),"Обновления");
+                if(manual && IsActive && MessageBox.Show(this,
+                    $"Установлена актуальная версия {ReleaseUpdate.Installed.ToString(3)}.\nПоказать анимацию обновления?",
+                    "Обновления",MessageBoxButton.YesNo,MessageBoxImage.Information)==MessageBoxResult.Yes)
+                    await DownloadWindow.Preview(this);
                 return;
             }
             AvailableRelease.Content="Обновить до "+info.Version;

@@ -58,8 +58,7 @@ public partial class MainWindow
         Require(Planet.Ready,"restored after minimize");
         for(int i=0;i<18;i++)
         {
-            if((i&1)==0)ShowAgent.IsChecked=true;
-            else ShowBackground.IsChecked=true;
+            SceneBox.SelectedIndex=(i&1)==0?4:5;
             await Task.Delay(55);
         }
         await WaitForScene();
@@ -131,36 +130,7 @@ public partial class MainWindow
         await WaitForScene();
         Require(SceneBox.Items.Count==6 && Zoom.GetFactor(DarkTheme)>1 && Zoom.GetFactor(AnimateButton)>1,
             "six scenes and subtle control feedback");
-        Require(ShowAgent.IsChecked==true && Agent.IsVisible && Agent.Ready && !SceneStage.IsVisible,
-            "settings opens directly on the particle agent");
-        Save(this,shots,"SmallAgent");
-        var captions=new HashSet<string>();
-        for(int i=0;i<12;i++)
-        {
-            Require((int)mode==i && captions.Add(ModeName.Text) && ModeIndex.Text.StartsWith((i+1).ToString("00")),
-                $"mode {i+1} and distinct label");
-            Click(NextMode);
-        }
-        Require(mode==AgentMode.Idle,"next mode wraps");
-        Click(PreviousMode);
-        Require(mode==AgentMode.Asleep,"previous mode wraps");
-        Click(NextMode);
-        await WaitForScene();
-        int frames=Agent.DrawnFrames;
-        Agent.Present(true,true,AgentColors.From(edition,visualStyle));
-        Agent.Follow(new(Agent.ActualWidth*.82,Agent.ActualHeight*.32));
-        Require(Agent.Tracks&&Agent.Pointer.X>0 && Agent.Pointer.Y>0,"cursor coordinates at real size");
-        Agent.Press(new(Agent.ActualWidth*.69,Agent.ActualHeight*.25));
-        for(int i=0;i<80&&Agent.DrawnFrames<frames+4;i++)await Task.Delay(25);
-        Require(Agent.Running && Agent.DrawnFrames>=frames+4,"live agent frames on WPF dispatcher");
-        Agent.Follow(null);
-        Require(!Agent.Tracks,"cursor exit resets tracking");
-        Click(AnimateButton);
-        await Task.Delay(200);
-        frames=Agent.DrawnFrames;
-        await Task.Delay(680);
-        Require(paused && !Agent.Running && !Agent.HasWorker && frames==Agent.DrawnFrames,"pause releases context and freezes bitmap");
-        Click(AnimateButton);
+        Require(SceneStage.IsVisible && !Agent.IsVisible,"settings opens on background");
         var glyphs = new HashSet<ImageSource>();
         foreach(var (theme,button) in new[]{(Edition.Dark,DarkTheme),(Edition.Light,LightTheme),(Edition.Rgb,RgbTheme)})
         {
@@ -175,7 +145,7 @@ public partial class MainWindow
                 Require(SceneBox.SelectedIndex==i && SceneBox.SelectedItems.Count==1 && PowerGlyph.Data==StyleInfo.All[i].Symbol &&
                     visualStyle==StyleInfo.All[i] && edition==theme && Zoom.GetFactor(container)>1 &&
                     (belt?Planet.Ready&&!DialAssembly.IsVisible&&Dial.Source==null:Dial.Source!=null&&glyphs.Add(Dial.Source)) &&
-                    !Agent.IsVisible && ShowBackground.IsChecked==true && SceneStage.IsVisible,
+                    !Agent.IsVisible && SceneStage.IsVisible,
                     $"theme {theme}, style {i+1}, correct isolated preview");
                 if(belt&&theme==Edition.Dark)await CheckBelt(shots);
                 if(i==2)CheckPrism(shots,theme);
@@ -185,9 +155,7 @@ public partial class MainWindow
         SceneBox.SelectedIndex = 3;
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Save(this,shots,"SmallSettings");
-        ShowAgent.IsChecked=true;
-        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        ShowBackground.IsChecked=true;
+
         Require(!Agent.Running && !Agent.HasWorker && visualStyle.Id==VisualStyle.Polar,"switch panels while rendering");
         Click(AnimateButton);
         Require(paused && spinSpeed==0, "pause motion");
@@ -205,7 +173,7 @@ public partial class MainWindow
         Require(ArtBoard.InputHitTest(new Point(143,320))==Planet,"orbit remains interactive on main page");
         Save(this,shots,"SmallMoon");
         Click(SettingsButton);
-        Require(ShowAgent.IsChecked==true && !Planet.Running && !Planet.HasWorker,"gear stops the ring when agent opens");
+        Require(SceneStage.IsVisible,"gear keeps the ring preview");
         Click(SettingsButton);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         await WaitForScene();
