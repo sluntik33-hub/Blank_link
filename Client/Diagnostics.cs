@@ -35,6 +35,25 @@ internal static class Diagnostics
     struct Memory { public uint Size, Load; public ulong Physical, Free, Page, FreePage, Virtual, FreeVirtual, Extended; }
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Memory value);
 
+    static string AdapterInfo(NetworkInterface adapter)
+    {
+        var info=adapter.GetIPProperties();
+        var summary=new StringBuilder(adapter.NetworkInterfaceType.ToString());
+        summary.Append($" IPv4={adapter.Supports(NetworkInterfaceComponent.IPv4)} IPv6={adapter.Supports(NetworkInterfaceComponent.IPv6)}");
+        summary.Append($" DNS={info.DnsAddresses.Count} шлюзов={info.GatewayAddresses.Count}");
+        try
+        {
+            if(adapter.Speed>0)summary.Append($" канал={adapter.Speed/1000000} Мбит/с");
+            if(info.GetIPv4Properties() is {} ipv4)summary.Append($" MTU={ipv4.Mtu}");
+            var counters=adapter.GetIPStatistics();
+            summary.Append($" ошибки RX/TX={counters.IncomingPacketsWithErrors}/{counters.OutgoingPacketsWithErrors}");
+            summary.Append($" отброшено RX/TX={counters.IncomingPacketsDiscarded}/{counters.OutgoingPacketsDiscarded}");
+        }
+        catch(Exception e) when(e is NetworkInformationException or NotSupportedException)
+        { summary.Append(" часть счётчиков недоступна"); }
+        return summary.ToString();
+    }
+
     internal static string SystemInfo(string bin,int? ownedPid)
     {
         var b=new StringBuilder();
@@ -73,7 +92,7 @@ internal static class Diagnostics
         Section("Автоконфигурация прокси",()=>Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings","AutoConfigURL",null) is string?"да":"нет");
         Section("Системный прокси Windows",()=>Convert.ToString(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings","ProxyEnable",0))??"?");
         Section("Активные интерфейсы",()=>string.Join(", ",NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType!=NetworkInterfaceType.Loopback)
-            .Select(n=>$"{n.NetworkInterfaceType} IPv4={n.Supports(NetworkInterfaceComponent.IPv4)} IPv6={n.Supports(NetworkInterfaceComponent.IPv6)} DNS={n.GetIPProperties().DnsAddresses.Count}")));
+            .Select(AdapterInfo)));
         foreach(string name in new[]{"winws2.exe","WinDivert.dll","WinDivert64.sys"})
             Section(name,()=>File.Exists(Path.Combine(bin,name))?"присутствует":"отсутствует");
         foreach(string name in new[]{"winws","winws2"})
@@ -92,10 +111,33 @@ internal static class Diagnostics
         "https://playback.media-streaming.soundcloud.cloud/","https://discord.com/api/v10/gateway","https://gateway.discord.gg/",
         "https://www.youtube.com/generate_204","https://redirector.googlevideo.com/","https://api.telegram.org/","https://github.com/"];
     internal static Task<string[]> Endpoints(CancellationToken token)=>Task.WhenAll(Targets.Select(url=>Probe(new Uri(url),token)));
+    static async Task<string> CompareDns(string host,CancellationToken cancel)
+    {
+        using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(TimeSpan.FromSeconds(4));
+        try
+        {
+            using var client=new HttpClient(new SocketsHttpHandler{UseProxy=false,AllowAutoRedirect=false})
+                {MaxResponseContentBufferSize=65536};
+            var local=await Dns.GetHostAddressesAsync(host,AddressFamily.InterNetwork,limit.Token);
+            var json=await client.GetStringAsync($"https://dns.google/resolve?name={host}&type=A",limit.Token);
+            using var result=System.Text.Json.JsonDocument.Parse(json);
+            var remote=result.RootElement.GetProperty("Answer").EnumerateArray()
+                .Where(entry=>entry.GetProperty("type").GetInt32()==1)
+                .Select(entry=>entry.GetProperty("data").GetString()).ToHashSet();
+            bool overlap=local.Any(address=>remote.Contains(address.ToString()));
+            return $" · IPv4 Windows/Google DNS {local.Length}/{remote.Count}, общие адреса: {(overlap?"да":"нет")}";
+        }
+        catch(Exception) when(!cancel.IsCancellationRequested){return " · сравнение DNS недоступно";}
+    }
+
     static async Task<string> Probe(Uri uri,CancellationToken cancel)
     {
+        var comparison=uri.Host is "soundcloud.com" or "api-v2.soundcloud.com"
+            ? CompareDns(uri.Host,cancel) : Task.FromResult("");
         string stage="DNS";
         var elapsed=Stopwatch.StartNew();
+        long connected=0;
         var trace=new StringBuilder(uri.Host+" · ");
         using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(7));
@@ -106,20 +148,23 @@ internal static class Diagnostics
                 var addresses=await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host,ct);
                 trace.Append($"DNS {addresses.Length} адресов, {elapsed.ElapsedMilliseconds} мс · ");
                 stage="TCP";
+                long tcpStart=elapsed.ElapsedMilliseconds;
                 var socket=new Socket(SocketType.Stream,ProtocolType.Tcp);
                 try{await socket.ConnectAsync(addresses,ctx.DnsEndPoint.Port,ct);}
                 catch{socket.Dispose();throw;}
-                trace.Append("TCP OK · "); stage="TLS/HTTPS";
+                connected=elapsed.ElapsedMilliseconds;
+                trace.Append($"TCP {socket.AddressFamily} {connected-tcpStart} мс · ");
+                stage="TLS/HTTPS";
                 return new NetworkStream(socket,ownsSocket:true);
             };
             using var client=new HttpClient(handler);
             using var req=new HttpRequestMessage(HttpMethod.Get,uri);
             using var response=await client.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,limit.Token);
-            trace.Append($"TLS OK · HTTP {(int)response.StatusCode} · {elapsed.ElapsedMilliseconds} мс");
+            trace.Append($"TLS + ответ {elapsed.ElapsedMilliseconds-connected} мс · HTTP {(int)response.StatusCode} · всего {elapsed.ElapsedMilliseconds} мс");
         }
         catch(OperationCanceledException) when(!cancel.IsCancellationRequested){trace.Append(stage+" · тайм-аут");}
         catch(HttpRequestException ex){trace.Append(stage+" · "+ex.HttpRequestError);if(ex.GetBaseException() is SocketException s)trace.Append(" · "+s.SocketErrorCode);}
         cancel.ThrowIfCancellationRequested();
-        return trace.ToString();
+        return trace.ToString()+await comparison;
     }
 }

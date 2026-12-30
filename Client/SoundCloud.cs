@@ -47,7 +47,7 @@ internal static class SoundCloud
             {
                 using var handler = new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false };
                 using var client = new HttpClient(handler);
-                using var request = new HttpRequestMessage(HttpMethod.Head, "https://soundcloud.com/");
+                using var request = new HttpRequestMessage(HttpMethod.Get, "https://soundcloud.com/");
                 using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
                 return (response.StatusCode == HttpStatusCode.OK &&
                     response.Content.Headers.ContentType?.MediaType == "text/html", host+" HTTP "+(int)response.StatusCode);
@@ -60,8 +60,14 @@ internal static class SoundCloud
             using var tcp = new TcpClient();
             await tcp.ConnectAsync(addresses, 443, token);
             stage="TLS";
-            using var tls = new SslStream(tcp.GetStream());
-            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = host }, token);
+            SslPolicyErrors validation=SslPolicyErrors.None;
+            using var tls = new SslStream(tcp.GetStream(),false,(_,_,_,errors)=>{
+                validation=errors;
+                return errors==SslPolicyErrors.None;
+            });
+            try { await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = host }, token); }
+            catch(AuthenticationException) when(validation!=SslPolicyErrors.None)
+            { return (false,host+" TLS "+validation); }
             return (tls.IsAuthenticated,host+" "+tls.SslProtocol);
         }
         catch (Exception error) when (error is HttpRequestException or SocketException or IOException

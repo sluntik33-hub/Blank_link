@@ -67,6 +67,13 @@ public partial class MainWindow
         DialAssembly.Visibility=settingsOpen && planet?Visibility.Collapsed:Visibility.Visible;
         Planet.Present(visible&&planet,motion,AgentColors.Lunar(edition));
         Crystals.Present(Loose,visible&&visualStyle.Id==VisualStyle.Prism,edition==Edition.Rgb,motion);
+        if (!visible && !preview)
+        {
+            Artwork.ReleaseLayers();
+            Dial.Source=null;
+            return false;
+        }
+        if (!planet && Dial.Source==null) LoadDial();
         bool play=motion&&!planet;
         Artwork.Update(visualStyle.Id,edition,phase,play);
         if(settingsOpen)

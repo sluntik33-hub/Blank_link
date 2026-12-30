@@ -20,6 +20,7 @@ internal sealed class DownloadWindow : Window
     double target, shown;
     bool complete;
     readonly long[] arrivals;
+    bool dirty=true;
     int started;
 
     internal static async Task Preview(Window owner)
@@ -48,8 +49,8 @@ internal sealed class DownloadWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(10,13,24));
         Foreground = Brushes.White;
         var image = new Image { Cursor = System.Windows.Input.Cursors.Arrow, Source = frame, Width = Size, Height = Size };
-        image.MouseMove += (_,e) => cursor = e.GetPosition(image);
-        image.MouseLeave += (_,_) => cursor = new(-100,-100);
+        image.MouseMove += (_,e) => { cursor = e.GetPosition(image); Wake(); };
+        image.MouseLeave += (_,_) => { cursor = new(-100,-100); Wake(); };
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         foreach (FrameworkElement item in new FrameworkElement[] { image, percent, status })
         {
@@ -60,12 +61,19 @@ internal sealed class DownloadWindow : Window
         timer.Tick += (_,_) => Draw();
         Closed += (_,_) => timer.Stop();
         Draw();
-        timer.Start();
+        StateChanged += (_,_) => Wake();
+    }
+
+    void Wake()
+    {
+        dirty=true;
+        timer.IsEnabled=IsVisible && WindowState!=WindowState.Minimized;
     }
 
     internal void Update((long bytes,long? total) value)
     {
         if (complete) return;
+        Wake();
         status.Text = $"Загружено {value.bytes / 1048576d:F1} МБ";
         if (value.total is > 0)
         {
@@ -78,6 +86,7 @@ internal sealed class DownloadWindow : Window
     internal async Task Complete(CancellationToken token)
     {
         complete = true;
+        Wake();
         target = 1;
         percent.Text = "100%";
         status.Text = "Загружено";
@@ -88,6 +97,12 @@ internal sealed class DownloadWindow : Window
     {
         bool animate = SystemParameters.ClientAreaAnimation;
         shown = animate ? Math.Min(target,shown+.1) : target;
+        if (!dirty && shown>=target && (started==0 || Environment.TickCount64-arrivals[started-1]>430))
+        {
+            timer.Stop();
+            return;
+        }
+        dirty=false;
         Array.Fill(pixels,0x0A0D18);
         int count = (int)(particles.Length * shown);
         long now = Environment.TickCount64;

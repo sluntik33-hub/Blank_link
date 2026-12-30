@@ -9,7 +9,7 @@
 Сравните их на своём подключении и запустите подходящий одной кнопкой.</p>
 
 <p align="center">
-  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.5.1/Blank_link-4.5.1-win-x64.zip"><strong>↓ Скачать Blank_link 4.5.1 для Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.6.0/Blank_link-4.6-win-x64.zip"><strong>↓ Скачать Blank_link 4.6 для Windows x64</strong></a> &nbsp;·&nbsp;
   <a href="docs/bot.md">Вход через Telegram</a> &nbsp;·&nbsp;
   <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3.mp4">Видео · 21 с</a>
 </p>
@@ -23,7 +23,7 @@
 
 ## Первый запуск
 
-1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.5.1/Blank_link-4.5.1-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
+1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.6.0/Blank_link-4.6-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
 2. Откройте **@Blank_link_bot** на телефоне или нажмите **Открыть Telegram-бота** на ПК. В чате с **@Blank_link_bot** нажмите **Старт**, затем **Получить логин и пароль**.
 3. Введите полученные данные в Blank_link в течение 15 минут. При первом входе выберите имя профиля. Подтвердите запрос Windows для запуска сетевого модуля.
 
@@ -32,6 +32,10 @@
 Клиент использует официального бота проекта. Для выдачи нового пароля панель бота должна работать на компьютере владельца. Сеанс Windows сохраняется на 30 дней.
 
 [Вход через Telegram](docs/bot.md) · [Частые вопросы](docs/faq.md) · [Проверка SHA-256](docs/faq.md#sha256)
+
+## SoundCloud
+
+Если не открывается сайт или API, проверьте защищённый DNS в браузере и повторите воспроизведение. В диагностике клиент сравнивает IPv4-ответы Windows и Google DNS для soundcloud.com и api-v2.soundcloud.com. Адреса CDN могут различаться в разных сетях. Счётчик доступности проверяет соединение с узлами. Для проверки воспроизведения запустите трек.
 
 ## Обновления и диагностика
 
@@ -72,7 +76,7 @@ Blank_link использует встроенный Zapret с WinDivert и со
 
 ## Полезные ссылки
 
-- [Скачать релиз 4.5.1 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.5.1)
+- [Скачать релиз 4.6 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.6.0)
 - [Вход, защита пароля и данные в Telegram](docs/bot.md)
 - [Обновление и частые вопросы](docs/faq.md)
 - [Сборка из исходников и тесты](docs/build.md)

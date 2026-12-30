@@ -150,8 +150,8 @@ public sealed partial class SceneView : FrameworkElement
         }
         // Render above the display resolution to keep the dithered rocks and
         // small points legible. Cap the surface even on a large 4K monitor.
-        double max=Software?720:IsBelt?1280:1060;
-        double multiplier=Math.Min(scale*(IsBelt?1.62:1.32),max/Math.Max(ActualWidth,ActualHeight));
+        double max=Software?640:IsBelt?1024:1060;
+        double multiplier=Math.Min(scale*(IsBelt?1.15:1.32),max/Math.Max(ActualWidth,ActualHeight));
         int w=Math.Max(2,(int)Math.Round(ActualWidth*multiplier));
         int h=Math.Max(2,(int)Math.Round(ActualHeight*multiplier));
         double now=animation.Elapsed.TotalSeconds;
@@ -262,7 +262,7 @@ public sealed partial class SceneView : FrameworkElement
     }
 
     private void SetCadence()
-        =>clock.Interval=TimeSpan.FromMilliseconds(Software?60:orbit.Tracking?15:30);
+        =>clock.Interval=TimeSpan.FromMilliseconds(Software?65:orbit.Tracking?24:42);
 
     protected override void OnMouseMove(MouseEventArgs e)
     {

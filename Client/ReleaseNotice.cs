@@ -14,7 +14,13 @@ public partial class MainWindow
     {
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMinutes(30)};
         timer.Tick+=async (_,_)=>await ShowRelease(false);
-        timer.Start();
+        void RefreshTimer()
+        {
+            timer.IsEnabled=IsVisible && WindowState!=WindowState.Minimized && !closing;
+        }
+        IsVisibleChanged+=(_,_)=>RefreshTimer();
+        StateChanged+=(_,_)=>RefreshTimer();
+        RefreshTimer();
         Closed+=(_,_)=>timer.Stop();
         Loaded+=async (_,_)=>await ShowRelease(false);
         Activated+=async (_,_)=>await ShowRelease(false);
@@ -23,7 +29,7 @@ public partial class MainWindow
 
     async Task ShowRelease(bool manual)
     {
-        if(preview || closing || checkingRelease || Busy || !IsVisible)return;
+        if(preview || closing || checkingRelease || Busy || WindowState==WindowState.Minimized || !IsVisible)return;
         if(!manual && DateTime.UtcNow<nextReleaseCheck)return;
         nextReleaseCheck=DateTime.UtcNow.AddMinutes(30);
         checkingRelease=true;

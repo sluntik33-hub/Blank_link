@@ -74,6 +74,7 @@ public partial class MainWindow : Window
         if (!preview)
         {
             EnableTray(account??throw new InvalidOperationException("Сначала войдите в Blank_link."),wake);
+            ContentRendered += CheckStartupConflicts;
             WatchReleases();
             SystemParameters.StaticPropertyChanged += MotionChanged;
             Closed += (_,_) => SystemParameters.StaticPropertyChanged -= MotionChanged;
@@ -140,7 +141,7 @@ public partial class MainWindow : Window
         if(speed==0) { Spin.BeginAnimation(RotateTransform.AngleProperty,null); return; }
         var loop = new DoubleAnimation(0,360,TimeSpan.FromSeconds(speed))
             { RepeatBehavior=RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(loop,30);
+        Timeline.SetDesiredFrameRate(loop,24);
         Spin.BeginAnimation(RotateTransform.AngleProperty,loop);
     }
 
@@ -256,7 +257,7 @@ public partial class MainWindow : Window
 
     private async void PowerClick(object sender, RoutedEventArgs e)
     {
-        if (Busy || preview || settingsOpen || Selected is not { } row || !CheckSession()) return;
+        if (checkingConflicts || Busy || preview || settingsOpen || Selected is not { } row || !CheckSession()) return;
         await StartOperation(async token =>
         {
             if (engine.Running)
@@ -268,6 +269,8 @@ public partial class MainWindow : Window
             else
             {
                 SetStatus("");
+                await ResolveConflicts(false);
+                token.ThrowIfCancellationRequested();
                 RejectForeignEngine();
                 await engine.StartAsync(row.Profile, token);
                 _ = CheckSoundCloudAsync(row);
@@ -282,7 +285,7 @@ public partial class MainWindow : Window
             operation?.Cancel();
             return;
         }
-        if (Busy || preview || !CheckSession()) return;
+        if (checkingConflicts || Busy || preview || !CheckSession()) return;
 
         CancelSoundCloudCheck();
         testing = true;
@@ -319,6 +322,9 @@ public partial class MainWindow : Window
 
     private async Task TestAllAsync(CancellationToken token, Action<string>? report)
     {
+        await ResolveConflicts(false);
+        token.ThrowIfCancellationRequested();
+        RejectForeignEngine(engine.Pid);
         Strategy? previous = engine.Running ? engine.Current : null;
         var originalSelection = Selected;
         int failures = 0;
@@ -445,7 +451,7 @@ public partial class MainWindow : Window
             row.UpdateSoundCloud(status);
             RankProfiles();
             if (!status.Complete)
-                SetStatus($"SoundCloud · доступны {status.Count}/4. Запустите тест профилей, чтобы сравнить варианты.", true);
+                SetStatus($"SoundCloud · доступны {status.Count}/4. Если сайт или API недоступны, проверьте защищённый DNS в браузере.", true);
         }
         catch (OperationCanceledException) when (probe.IsCancellationRequested) { }
         catch (Exception error)
@@ -483,11 +489,12 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void ExitWindow(object sender, RoutedEventArgs e) => Close();
 
-    private static void RejectForeignEngine()
+    private static void RejectForeignEngine(int? ownedPid=null)
     {
         var processes = Process.GetProcessesByName("winws2").Concat(Process.GetProcessesByName("winws")).ToArray();
+        bool conflict=processes.Any(process=>process.Id!=ownedPid);
         foreach (var process in processes) process.Dispose();
-        if (processes.Length > 0)
+        if (conflict)
             throw new InvalidOperationException("Сетевой модуль уже запущен. Закройте его перед запуском профиля.");
     }
 

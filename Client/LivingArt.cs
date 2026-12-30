@@ -187,6 +187,16 @@ public sealed partial class LivingArt : Canvas
         }
     }
 
+    internal void ReleaseLayers()
+    {
+        if (loaded == null) return;
+        foreach (var item in tracks) item.Run(0);
+        tracks.Clear();
+        Children.Clear();
+        loaded = null;
+        rate = 0;
+    }
+
     internal void Update(VisualStyle style,Edition edition,LinkPhase phase,bool animate)
     {
         double next=!animate?0:phase switch{LinkPhase.Idle=>1,LinkPhase.Running=>1.35,_=>1.64};
@@ -194,9 +204,7 @@ public sealed partial class LivingArt : Canvas
         if(style!=loaded || theme!=edition)
         {
             theme=edition;
-            foreach(var item in tracks)item.Run(0);
-            tracks.Clear();
-            Children.Clear();
+            ReleaseLayers();
             Compose(style);
             loaded=style;
         }

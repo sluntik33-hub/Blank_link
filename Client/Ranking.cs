@@ -62,6 +62,9 @@ internal static class Ranking
             if (Registry.GetValue(Key,Value,null) is string[] names &&
                 names.Length == defaults.Length && names.Distinct().Count() == defaults.Length)
             {
+                for(int i=0;i<names.Length;i++)
+                    if(names[i]=="Аня")names[i]="Злата<?3";
+                if(names.Distinct().Count()!=defaults.Length)return defaults;
                 var byName = defaults.ToDictionary(r => r.Name);
                 if (names.All(byName.ContainsKey)) return names.Select(n => byName[n]).ToArray();
             }
