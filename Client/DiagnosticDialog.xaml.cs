@@ -25,6 +25,8 @@ public partial class DiagnosticDialog : Window
             if(!string.IsNullOrWhiteSpace(Place.Text))Append("Город / провайдер (со слов пользователя): "+Place.Text.Trim());
             await check(Full.IsChecked==true,Append,cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
+            Report.Text=BlankLink.Reports.ReportFormat.Wrap(Report.Text);
+            Report.ScrollToHome();
             SendReport.Visibility=Visibility.Visible;
             Status.Text="Проверка завершена";
         }

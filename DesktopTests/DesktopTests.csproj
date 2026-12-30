@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
+    <Compile Include="..\Contracts\ReportFormat.cs" Link="ReportFormat.cs"/>
     <Compile Include="..\Contracts\AccessPass.cs" Link="AccessPass.cs"/>
     <Compile Include="..\Contracts\Vault.cs" Link="Vault.cs"/>
     <Compile Include="..\Client\*.cs" Exclude="..\Client\App.xaml.cs" Link="%(Filename)%(Extension)"/>
