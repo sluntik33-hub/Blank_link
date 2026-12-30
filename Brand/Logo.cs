@@ -1,12 +1,15 @@
 namespace BlankLink.Brand;
 
+// Registration in pixels of the approved 1254 x 1254 artwork. The 768 px
+// working square is common to all layers, so the weave survives subpixel motion.
 public static class Logo
 {
-    // Two open loops, seen as a B and two interlocking links. 32 × 32 grid.
-    public const string Data =
-        "M7 2 H23 C29 2 32 6 30 11 Q28.6 14.3 25.25 15.55 Q29.5 18.1 27.1 23.35 "+
-        "Q24.3 30 16.35 30 H1.2 L8.2 13.15 H18.6 L16.55 18.45 H12.4 L9.95 24.23 H16.75 "+
-        "Q20.65 24.23 21.54 21.35 Q22.18 19.44 20 18.58 L22.2 13 Q24.95 11.7 24.36 9.63 "+
-        "Q24 7.85 21.11 7.85 H4.5 Z";
-    public const string Name="Blank_link";
+    public const string Name = "Blank_link";
+    public const string Back =
+        "M253 259 H643 C756 259 823 331 823 439 C823 548 755 612 656 620 V521 "+
+        "C733 500 738 361 632 361 H366 V526 H540 V625 H366 V775 H540 V881 H253 Z " +
+        "M655 634 L773 573 C890 650 828 826 655 864 Z";
+    public const string Stem = "M539 361 H656 V873 H1001 V995 H539 Z";
+    public const string Weave = "M539 627 H657 C706 627 742 618 773 573 C875 642 846 758 658 758 H539 Z";
+    public const string Data = Back+" "+Stem+" "+Weave;
 }

@@ -122,7 +122,7 @@ public partial class App : Application
                 using (signal) return signal.Set();
             if (!EventWaitHandle.TryOpenExisting(@"Local\BlankLinkOpen",out var older)) return false;
             older.Dispose();
-            MessageBox.Show("Уже открыта предыдущая версия. В меню значка Blank_link в трее выберите «Выйти». Затем откройте Blank_link 4.2.", "Blank_link");
+            MessageBox.Show("Уже открыта предыдущая версия. В меню значка Blank_link в трее выберите «Выйти». Затем снова откройте приложение.", "Blank_link");
             return true;
         }
         catch (UnauthorizedAccessException) { return false; }

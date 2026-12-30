@@ -11,8 +11,7 @@ public partial class MainWindow
 
     private async void CheckStartupConflicts(object? sender, EventArgs args)
     {
-        ContentRendered -= CheckStartupConflicts;
-        if (closing || Busy || !IsActive) return;
+        if (closing || Busy || !IsActive || !IsVisible || WindowState==WindowState.Minimized) return;
         try { await ResolveConflicts(true); }
         catch (Exception) { SetStatus("Не удалось проверить сетевые программы. Повторите запуск профиля.",true); }
     }

@@ -1,4 +1,4 @@
-[← Blank_link 4.3](../README.md) · [Сборка](build.md) · [Релиз](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.3.0)
+[← Blank_link 4.7](../README.md) · [Сборка](build.md) · [Релиз](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.7.0)
 
 # Сторонние компоненты
 
@@ -11,7 +11,7 @@
 | Flowseal 2.0.0 | [Релиз](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0), [встроенный архив](../Client/Flowseal.zip), [снимок проекта](../Client/upstream/Flowseal-source.zip) | [MIT и уведомления](../Client/Flowseal-LICENSE.txt) |
 | Zapret2, winws2 | [Версия исходников](https://github.com/bol-van/zapret2/tree/038c97e5819df10f8e8c22a2f1fffe57f2f7379b), [архив](../Client/upstream/zapret2-source.zip) | [MIT](licenses/Zapret2-LICENSE.txt) |
 | WinDivert | [Исходники 2.2.2](https://github.com/basil00/WinDivert/tree/v2.2.2), [архив проекта](../Client/upstream/WinDivert-source.zip), [обсуждение поставки в Flowseal](https://github.com/Flowseal/zapret-discord-youtube/pull/18202) | [Лицензии WinDivert](../Client/WinDivert-LICENSE.txt) |
-| Cygwin DLL 3.4.10 | [Метка 3.4.10](https://github.com/cygwin/cygwin/tree/89a1e4a573d40b233011402f42630b970ff71291), [исходники в релизе](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/cygwin-3.4.10-source.zip) | [Уведомление](licenses/Cygwin-CYGWIN_LICENSE.txt), [LGPL](licenses/Cygwin-COPYING.LIB.txt), [GPL](licenses/Cygwin-COPYING.txt), [сайт проекта](https://cygwin.com/licensing.html) |
+| Cygwin DLL 3.4.10 | [Метка 3.4.10](https://github.com/cygwin/cygwin/tree/89a1e4a573d40b233011402f42630b970ff71291), [исходники в релизе](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.7.0/cygwin-3.4.10-source.zip) | [Уведомление](licenses/Cygwin-CYGWIN_LICENSE.txt), [LGPL](licenses/Cygwin-COPYING.LIB.txt), [GPL](licenses/Cygwin-COPYING.txt), [сайт проекта](https://cygwin.com/licensing.html) |
 
 Бинарные файлы в `Client/Flowseal.zip` поставляются вместе с профилями Flowseal. Исходники WinDivert выше относятся к базовому проекту. Данные об архиве, который проверяет клиент, находятся в [Package.cs](../Client/Package.cs). SHA-256 архива `72B8B9F728F115A448C0CE10E022E868564386881A1430558A57B66BA8328483`.
 

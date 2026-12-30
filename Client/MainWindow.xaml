@@ -13,7 +13,7 @@
         <ResourceDictionary Source="Controls.xaml"/>
     </Window.Resources>
     <Border Background="{DynamicResource Stage}" BorderBrush="{DynamicResource Frame}" BorderThickness="1">
-        <Grid>
+        <Grid x:Name="ShellGrid">
             <Grid.RowDefinitions>
                 <RowDefinition Height="80"/><RowDefinition/>
             </Grid.RowDefinitions>
@@ -42,7 +42,7 @@
                     <Button Style="{StaticResource WindowButton}" AutomationProperties.Name="Скрыть в трей" ToolTip="Скрыть в трей" Click="ExitWindow"><Path Style="{StaticResource WindowGlyph}" Data="M1,1 L12,12 M1,12 L12,1"/></Button>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Width="39" Height="39" Source="Blank_link.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Image x:Name="HeaderMark" Width="39" Height="39" Source="Blank_link.png" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="Blank_link" FontFamily="{StaticResource Display}" FontWeight="SemiBold" FontSize="24" Margin="12,0,0,1" VerticalAlignment="Center"/>
                 </StackPanel>
             </DockPanel>
@@ -172,9 +172,12 @@
                             <ListBox.Template><ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate></ListBox.Template>
                             <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1" Rows="6"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                         </ListBox>
-                        <UniformGrid Grid.Row="5" Columns="2" Margin="7,8,7,0">
+                        <UniformGrid Grid.Row="5" Columns="3" Margin="7,8,7,0">
+                            <Button Margin="2,0" Padding="4,7" Click="OpenMusic" Content="SoundCloud" ToolTip="Проверить DNS или открыть плеер"/>
                             <Button Margin="2,0" Padding="6,7" Click="OpenDiagnostic" Content="Диагностика"/>
-                            <Button Margin="2,0" Padding="6,7" Click="CheckReleaseClick" Content="Обновления"/>
+                            <Button Margin="2,0" Padding="6,7" Click="CheckReleaseClick" Content="Обновления"
+                                    PreviewMouseRightButtonUp="PreviewUpdateClick"
+                                    ToolTip="Проверить обновления. Правая кнопка — предпросмотр без скачивания."/>
                         </UniformGrid>
                     </Grid>
                 </Border>

@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     private double spinSpeed;
     private readonly Geometry cancelGlyph = Geometry.Parse("M3,2 L17,16 M17,2 L3,16");
     private readonly Geometry testGlyph;
-    private bool MotionEnabled => !preview && !paused && !closing && IsActive && IsVisible && WindowState != WindowState.Minimized &&
+    private bool MotionEnabled => !preview && !paused && intro is null && !closing && IsActive && IsVisible && WindowState != WindowState.Minimized &&
         SystemParameters.ClientAreaAnimation;
     private bool Busy => operation is not null;
     private ProfileRow? Selected => Profiles.SelectedItem as ProfileRow;
@@ -74,7 +74,7 @@ public partial class MainWindow : Window
         if (!preview)
         {
             EnableTray(account??throw new InvalidOperationException("Сначала войдите в Blank_link."),wake);
-            ContentRendered += CheckStartupConflicts;
+            PrepareEntry(SystemParameters.ClientAreaAnimation);
             WatchReleases();
             SystemParameters.StaticPropertyChanged += MotionChanged;
             Closed += (_,_) => SystemParameters.StaticPropertyChanged -= MotionChanged;
@@ -451,7 +451,7 @@ public partial class MainWindow : Window
             row.UpdateSoundCloud(status);
             RankProfiles();
             if (!status.Complete)
-                SetStatus($"SoundCloud · доступны {status.Count}/4. Если сайт или API недоступны, проверьте защищённый DNS в браузере.", true);
+                SetStatus($"SoundCloud · {status.Count}/4. Настройки → SoundCloud → Плеер или проверка DNS.", true);
         }
         catch (OperationCanceledException) when (probe.IsCancellationRequested) { }
         catch (Exception error)

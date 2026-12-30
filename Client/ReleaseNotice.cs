@@ -26,6 +26,13 @@ public partial class MainWindow
         Activated+=async (_,_)=>await ShowRelease(false);
     }
     async void CheckReleaseClick(object sender,RoutedEventArgs e)=>await ShowRelease(true);
+    async void PreviewUpdateClick(object sender,System.Windows.Input.MouseButtonEventArgs e)
+    {
+        e.Handled=true;
+        if(preview || closing || !IsVisible || !IsActive)return;
+        try { await DownloadWindow.Preview(this); }
+        catch(Exception) { SetStatus("Не удалось открыть предпросмотр обновления.",true); }
+    }
 
     async Task ShowRelease(bool manual)
     {

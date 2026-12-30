@@ -21,12 +21,21 @@ dotnet run --project .\DesktopTests -c Release
 
 Имя официального бота и открытый ключ зашиты в `Client/OfficialBot.cs`. Данные пользователей и ключ подписи находятся на ПК владельца.
 
+## Проверка интерфейса и плеера
+
+[Как проверить интро и повороты головы](motion.md). Тесты визуальных эффектов рисуют кадры вне экрана. Отдельный тест плеера использует установленный Chrome или Edge с выключенным звуком и требует доступа к SoundCloud. Параметр `offline-pair` запрещает запросы к основному сайту и API внутри тестовой вкладки.
+
+```powershell
+dotnet run --project BrowserTest -c Release -- chrome offline-pair
+dotnet run --project BrowserTest -c Release -- msedge offline-pair
+```
+
 ## Публикация обновления
 
 Соберите ZIP с файлом `Blank_link/Blank_link.exe`. На компьютере владельца подпишите выпуск командой из PowerShell 7.
 
 ```powershell
-.\tools\Sign-Release.ps1 -Version 4.3.0 -Archive .\Blank_link-4.3-win-x64.zip -Output .\update-v1.json
+.\tools\Sign-Release.ps1 -Version 4.7.0 -Archive .\Blank_link-4.7-win-x64.zip -Output .\update-v1.json
 ```
 
-В тег `v4.3.0` загрузите архив и `update-v1.json`, затем отметьте выпуск как Latest. Для следующей версии подставьте новый номер. Для x.y.0 в имени ZIP укажите x.y, для остальных версий — все три числа. Закрытый ключ подписи хранится в Windows CNG на ПК владельца.
+В тег `v4.7.0` загрузите архив и `update-v1.json`, затем отметьте выпуск как Latest. Для следующей версии подставьте новый номер. Для x.y.0 в имени ZIP укажите x.y, для остальных версий — все три числа. Закрытый ключ подписи хранится в Windows CNG на ПК владельца.

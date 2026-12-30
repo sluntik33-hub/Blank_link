@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://w.soundcloud.com; frame-src https://w.soundcloud.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Blank_link · SoundCloud</title>
+<style>
+*{box-sizing:border-box}
+body{color-scheme:dark;margin:0;background:radial-gradient(ellipse at 60% 0%,#182039,transparent 58%),#0a0c11;color:#f6f7ff;min-height:100vh;font:16px/1.5 "Segoe UI",sans-serif}
+main{max-width:704px;padding:clamp(20px,5vw,54px) 20px;margin:auto}
+header{display:flex;align-items:center;gap:12px;font-weight:700;font-size:21px}
+svg{width:37px;height:37px;border-radius:11px;background:linear-gradient(145deg,#272b34,#07080b);border:1px solid #474d58;padding:6px;color:#eff3ff}
+h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.04em;margin:28px 0 0}
+section{padding:22px;border-radius:18px;border:1px solid #34394a;background:#171b26;margin:22px 0}
+p,small{color:#bfc7db;margin:5px 0 12px}
+label{font-weight:600}
+input,button{font:inherit;color:inherit;border-radius:10px;padding:12px 14px}
+input{display:block;width:100%;margin:8px 0 14px;background:#0e111a;border:1px solid #505673}
+button{border:none;background:#2959df;font-weight:600;cursor:pointer}
+button:hover{background:#3869ff}
+button:disabled{opacity:.6;cursor:progress}
+iframe{display:block;width:100%;height:166px;border:none;border-radius:10px;margin-bottom:16px;background:#10131a}
+nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+a{color:#9dbfff;text-underline-offset:4px}
+#status{margin-top:16px;font-weight:500;overflow-wrap:anywhere}
+[data-state=passed] #status{color:#8ce4bc}
+[data-state=failed] #status{color:#ffa799}
+summary{cursor:pointer;color:#c9d7ff;font-weight:600}
+details p{margin:12px 0}
+small{display:block;font-size:14px}
+</style>
+<main>
+<header><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="243 243 768 768"><path fill="currentColor" fill-rule="nonzero" d="M253 259 H643 C756 259 823 331 823 439 C823 548 755 612 656 620 V521 C733 500 738 361 632 361 H366 V526 H540 V625 H366 V775 H540 V881 H253 Z M655 634 L773 573 C890 650 828 826 655 864 Z M539 361 H656 V873 H1001 V995 H539 Z M539 627 H657 C706 627 742 618 773 573 C875 642 846 758 658 758 H539 Z"/></svg>Blank_link</header>
+<h1>Проверка SoundCloud</h1>
+<p>Запусти профиль в Blank_link и проверь трек в этом браузере.</p>
+<section>
+<label for="track">Ссылка на публичный трек</label>
+<input type="url" id="track" value="https://soundcloud.com/forss/flickermood" spellcheck="false" autocomplete="off">
+<div id="player"></div>
+<nav><button id="start">Загрузить плеер</button><a id="direct" rel="noopener noreferrer" target="_blank" href="https://soundcloud.com/forss/flickermood">Открыть на сайте ↗</a></nav>
+<div id="status" role="status">Для теста выбран Forss — Flickermood.</div>
+</section>
+<small>При загрузке плеера браузер обратится к SoundCloud. Результат виден только здесь.</small>
+<details>
+<summary>Если трек не играет</summary>
+<p>Попробуй другой публичный трек. Автор может ограничить воспроизведение на других сайтах.</p>
+<p>В настройках браузера найди «Безопасный DNS». Выбери Google или Cloudflare, перезапусти браузер и повтори проверку с тем же треком. Запомни прежнюю настройку, чтобы вернуть её.</p>
+<p>Если браузер показывает ошибку сертификата, закрой вкладку и укажи код ошибки в жалобе.</p>
+</details>
+</main>
+<script>
+const track=document.querySelector('#track'), button=document.querySelector('#start');
+const player=document.querySelector('#player'), direct=document.querySelector('#direct');
+let widget, timer, generation=0, baseline=null, advanced=0;
+function state(name,message,label) {
+    document.body.dataset.state=name;
+    document.querySelector('#status').textContent=message;
+    button.textContent=label;
+    button.disabled=name==='loading';
+}
+function reset() {
+    clearTimeout(timer);
+    generation++;
+    player.replaceChildren();
+    widget=null;
+    baseline=null;
+    advanced=0;
+}
+function link() {
+    try {
+        const url=new URL(track.value.trim());
+        if(url.protocol==='https:' && ['soundcloud.com','www.soundcloud.com','m.soundcloud.com'].includes(url.host)
+            && !url.username && !url.password && /^\/[a-z0-9_-]+\/[a-z0-9_-]+\/?$/i.test(url.pathname))
+            return 'https://soundcloud.com'+url.pathname;
+    } catch {}
+    return '';
+}
+track.oninput=()=>{
+    reset();
+    const url=link();
+    direct.hidden=!url;
+    direct.href=url;
+    state('idle',url?'Ссылка готова.':'Вставь ссылку вида https://soundcloud.com/artist/track','Загрузить плеер');
+};
+function fail(message) {
+    clearTimeout(timer);
+    state('failed',message,'Повторить');
+}
+function load() {
+    const url=link();
+    if(!url)return track.oninput();
+    reset();
+    const current=generation;
+    state('loading','Жду ответа от плеера…','Загрузка…');
+    timer=setTimeout(()=>fail('Плеер не ответил за 15 секунд. Проверь трек на сайте.'),15000);
+    function bind() {
+        if(current!==generation)return;
+        const frame=document.createElement('iframe');
+        frame.title='SoundCloud';
+        frame.allow='autoplay';
+        frame.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&auto_play=false&show_comments=false';
+        player.append(frame);
+        widget=SC.Widget(frame);
+        function on(event,fn){widget.bind(event,data=>{if(generation===current)fn(data);});}
+        const events=SC.Widget.Events;
+        on(events.READY,()=>{
+            clearTimeout(timer);
+            state('ready','Плеер готов. Запусти трек и подожди три секунды.','Воспроизвести');
+        });
+        on(events.ERROR,()=>fail('Плеер сообщил об ошибке. Попробуй другой трек.'));
+        on(events.SEEK,()=>{baseline=null;advanced=0;});
+        on(events.PLAY_PROGRESS,data=>{
+            const pos=data.currentPosition;
+            if(!Number.isFinite(pos))return;
+            if(baseline!==null && pos>baseline && pos-baseline<1500)advanced+=pos-baseline;
+            baseline=pos;
+            if(advanced>=3000 && document.body.dataset.state!=='passed'){
+                clearTimeout(timer);
+                state('passed','Плеер подтвердил более трёх секунд воспроизведения.','Повторить тест');
+            }
+        });
+    }
+    if(window.SC?.Widget)return bind();
+    const api=document.createElement('script');
+    api.src='https://w.soundcloud.com/player/api.js';
+    api.onload=bind;
+    api.onerror=()=>{if(current===generation)fail('Не загрузился скрипт SoundCloud. Проверь DNS и доступ к w.soundcloud.com.');};
+    document.head.append(api);
+}
+button.onclick=()=>{
+    if(document.body.dataset.state!=='ready')return load();
+    state('playing','Проверяю движение по треку…','Начать заново');
+    widget.play();
+    timer=setTimeout(()=>fail('Воспроизведение не подтверждено. Нажми Play внутри самого плеера.'),15000);
+};
+</script>
+</html>

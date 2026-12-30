@@ -9,5 +9,8 @@
   <ItemGroup>
     <Content Include="..\Client\Fonts\Unbounded-600.ttf" Link="Fonts\Unbounded-600.ttf" CopyToOutputDirectory="PreserveNewest"/>
     <Compile Include="..\Brand\Logo.cs" Link="Logo.cs"/>
+    <Compile Include="..\Client\IntroScore.cs" Link="IntroScore.cs"/>
+    <Content Include="..\Brand\Monogram.png" Link="Monogram.png" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="Silver.jsx" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

@@ -28,6 +28,45 @@ public partial class App : Application
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         base.OnStartup(args);
+        if(args.Args is ["--motion", string kind, string captureDirectory])
+        {
+            try { MotionChecks.Run(kind,captureDirectory); Shutdown(0); }
+            catch(Exception e) { Console.Error.WriteLine(e); Shutdown(1); }
+            return;
+        }
+        if(args.Args is ["--music-check"])
+        {
+            try
+            {
+                var dialog=new MusicDialog(Edition.Dark,StyleInfo.All[0],"Каечка");
+                dialog.Check.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                using var limit=new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                while(!dialog.Check.IsEnabled)await Task.Delay(50,limit.Token);
+                foreach(var field in new[]{dialog.SystemScore,dialog.GoogleScore,dialog.CloudflareScore})
+                    Console.WriteLine(field.Text+" "+field.ToolTip);
+                var content=(FrameworkElement)dialog.Content;
+                content.Measure(new Size(570,490));
+                content.Arrange(new Rect(0,0,570,490));
+                content.UpdateLayout();
+                var target=new RenderTargetBitmap(570,490,96,96,PixelFormats.Pbgra32);
+                target.Render(content);
+                var png=new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(target));
+                using(var output=File.Create("BrowserTest/dialog.png"))png.Save(output);
+                var info=new ProcessStartInfo(Path.GetFullPath("BrowserTest/bin/Release/net8.0/BrowserTest.exe"))
+                    {UseShellExecute=false,CreateNoWindow=true,Arguments="chrome offline-pair"};
+                string path=MusicDialog.PlayerFile();
+                info.Environment["BLANK_MUSIC_TEST_FILE"]=path;
+                Console.WriteLine(Path.GetFileName(path));
+                using var check=Process.Start(info)!;
+                await check.WaitForExitAsync();
+                Require(check.ExitCode==0,"embedded player playback");
+                dialog.Close();
+                Shutdown(0);
+            }
+            catch(Exception e){Console.Error.WriteLine(e);Shutdown(1);}
+            return;
+        }
         if (args.Args is ["--wait"])
         {
             await Task.Delay(TimeSpan.FromSeconds(30));

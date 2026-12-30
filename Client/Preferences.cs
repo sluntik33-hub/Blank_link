@@ -19,6 +19,12 @@ public partial class MainWindow
     private void ToggleSettings(object sender,RoutedEventArgs e)=>OpenSettings(!settingsOpen);
     private void KeyPressed(object sender,KeyEventArgs e)
     {
+        if (intro is not null && e.Key != Key.System)
+        {
+            intro.Finish();
+            e.Handled = true;
+            return;
+        }
         if(e.Key==Key.Escape&&settingsOpen || e.Key==Key.OemComma && Keyboard.Modifiers==ModifierKeys.Control)
         {
             e.Handled=true;OpenSettings(!settingsOpen);

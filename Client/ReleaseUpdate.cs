@@ -100,6 +100,9 @@ internal static class ReleaseUpdate
                     await output.WriteAsync(buffer.AsMemory(0,n),ct);
                     if(output.Length>=next){progress.Report((output.Length,response.Content.Headers.ContentLength));next=output.Length+1048576;}
                 }
+                // The exact length is now known, including for a chunked response.
+                // Only Complete() after verification may display 100%.
+                progress.Report((output.Length,output.Length));
             }
             await Task.Run(()=>{
                 VerifyFile(zip,info.ZipHash);

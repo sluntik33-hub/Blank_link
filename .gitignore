@@ -25,6 +25,7 @@ Gallery/
 *.dll
 *.dmp
 *.mp4
+BrowserTest/*.png
 *.pfx
 *.pem
 *.key

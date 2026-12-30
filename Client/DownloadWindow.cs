@@ -1,131 +1,209 @@
+using System.Diagnostics;
+using System.Numerics;
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Automation;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace BlankLink.Client;
 
-internal sealed class DownloadWindow : Window
+internal sealed partial class DownloadWindow : Window
 {
-    const int Size = 340;
-    readonly WriteableBitmap frame = new(Size, Size, 96, 96, PixelFormats.Bgr32, null);
-    readonly int[] pixels = new int[Size * Size];
-    readonly Grain[] particles = ParticleModel.Create().Take(ParticleModel.Surface)
-        .Where(g => g.Seed.Z < .29f).OrderBy(g => g.Point.Y).ToArray();
-    readonly TextBlock percent = new() { FontSize = 34, FontWeight = FontWeights.SemiBold, Text = "0%" };
-    readonly TextBlock status = new() { FontSize = 14, Foreground = Brushes.LightSteelBlue, Text = "Подключение…" };
-    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
-    Point cursor = new(-100,-100);
-    double target, shown;
-    bool complete;
-    readonly long[] arrivals;
-    bool dirty=true;
-    int started;
+    const int WidthPx=UpdatePortrait.Width, HeightPx=UpdatePortrait.Height;
+    readonly WriteableBitmap frame=new(WidthPx,HeightPx,96,96,PixelFormats.Bgr32,null);
+    readonly UpdatePortrait portrait=new();
+    readonly DispatcherTimer timer=new(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(33)};
+    readonly Stopwatch clock=new();
+    bool paused=Palette.ReadInt("MotionPaused")==1;
+    readonly bool preview;
+    Vector2? pointer;
+    bool closed,complete,unknown=true;
+    double target;
+    bool paintPending=true;
+
+    internal DownloadWindow(bool preview=false)
+    {
+        InitializeComponent();
+        this.preview=preview;
+        if(preview)
+        {
+            Title="Предпросмотр обновления";
+            WindowStartupLocation=WindowStartupLocation.CenterOwner;
+            DismissButton.ToolTip="Закрыть";
+            AutomationProperties.SetName(DismissButton,"Закрыть");
+        }
+        Figure.Source=frame;
+        var area=SystemParameters.WorkArea;
+        double scale=Math.Min(1,Math.Min((area.Height-8)/Height,(area.Width-8)/Width));
+        if(scale is >0 and <1)
+        {
+            ((FrameworkElement)Content).LayoutTransform=new ScaleTransform(scale,scale);
+            Width*=scale;Height*=scale;
+        }
+        timer.Tick+=(_,_)=>Draw();
+        Loaded+=(_,_)=>{
+            SystemParameters.StaticPropertyChanged+=MotionChanged;
+            clock.Start();
+            Draw();
+        };
+        Activated+=(_,_)=>{
+            paused=Palette.ReadInt("MotionPaused")==1;
+            RefreshHint(Animate);
+            Wake();
+        };
+        Deactivated+=(_,_)=>{pointer=null;Wake();};
+        StateChanged+=(_,_)=>Wake();
+        IsVisibleChanged+=(_,_)=>Wake();
+        Closed+=(_,_)=>{
+            SystemParameters.StaticPropertyChanged-=MotionChanged;
+            closed=true;
+            timer.Stop();
+            clock.Stop();
+        };
+    }
+
+    bool CanDraw=>!closed && IsVisible && WindowState!=WindowState.Minimized;
+    bool Animate=>!paused && SystemParameters.ClientAreaAnimation;
+    void MotionChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if(e.PropertyName!=nameof(SystemParameters.ClientAreaAnimation))return;
+        RefreshHint(Animate);
+        Wake();
+    }
+    void Wake()
+    {
+        paintPending=true;
+        timer.IsEnabled=CanDraw;
+    }
+    void Dismiss(object sender,RoutedEventArgs args)=>Close();
+    void Minimize(object sender,RoutedEventArgs args)=>WindowState=WindowState.Minimized;
+    void KeyPressed(object sender,KeyEventArgs e)
+    {
+        if(e.Key==Key.Escape){e.Handled=true;Close();}
+    }
+    static Vector2 ToCanvas(Point point,double width,double height) =>
+        new((float)(point.X*WidthPx/width),(float)(point.Y*HeightPx/height));
+
+    bool ReadPointer()
+    {
+        if(Figure.ActualWidth<=0 || Figure.ActualHeight<=0 || PresentationSource.FromVisual(Figure) is null)
+            return false;
+        // The active window can follow the current position across its chrome
+        // and beyond its edges without capturing the mouse or installing hooks.
+        var screen=System.Windows.Forms.Cursor.Position;
+        var local=Figure.PointFromScreen(new Point(screen.X,screen.Y));
+        var current=ToCanvas(local,Figure.ActualWidth,Figure.ActualHeight);
+        if(pointer==current)return false;
+        pointer=current;
+        return true;
+    }
 
     internal static async Task Preview(Window owner)
     {
-        var demo = new DownloadWindow { Owner = owner, Title = "Предпросмотр обновления" };
+        foreach(Window child in owner.OwnedWindows)
+        {
+            if(child is not DownloadWindow existing || !existing.preview)continue;
+            if(existing.WindowState==WindowState.Minimized)existing.WindowState=WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+        var demo=new DownloadWindow(true){Owner=owner};
+        void OwnerVisibilityChanged(object sender,DependencyPropertyChangedEventArgs args)
+        {
+            if(!owner.IsVisible && !demo.closed)demo.Close();
+        }
+        owner.IsVisibleChanged+=OwnerVisibilityChanged;
+        demo.Closed+=(_,_)=>owner.IsVisibleChanged-=OwnerVisibilityChanged;
         demo.Show();
-        for (int step=0; step<100 && demo.IsVisible; step++)
+        const int steps=160;
+        for(int i=0;i<steps && demo.IsVisible;i++)
         {
-            demo.Update((step,100));
-            demo.status.Text = "Предпросмотр";
-            await Task.Delay(65);
+            demo.Update((i,steps));
+            await Task.Delay(45);
         }
-        if (!demo.IsVisible) return;
-        await demo.Complete(CancellationToken.None);
-        if (demo.IsVisible) demo.Close();
-    }
-
-    internal DownloadWindow()
-    {
-        arrivals = new long[particles.Length];
-        Title = "Обновление Blank_link";
-        Width = 400;
-        Height = 500;
-        ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = new SolidColorBrush(Color.FromRgb(10,13,24));
-        Foreground = Brushes.White;
-        var image = new Image { Cursor = System.Windows.Input.Cursors.Arrow, Source = frame, Width = Size, Height = Size };
-        image.MouseMove += (_,e) => { cursor = e.GetPosition(image); Wake(); };
-        image.MouseLeave += (_,_) => { cursor = new(-100,-100); Wake(); };
-        var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        foreach (FrameworkElement item in new FrameworkElement[] { image, percent, status })
-        {
-            item.HorizontalAlignment = HorizontalAlignment.Center;
-            panel.Children.Add(item);
-        }
-        Content = panel;
-        timer.Tick += (_,_) => Draw();
-        Closed += (_,_) => timer.Stop();
-        Draw();
-        StateChanged += (_,_) => Wake();
-    }
-
-    void Wake()
-    {
-        dirty=true;
-        timer.IsEnabled=IsVisible && WindowState!=WindowState.Minimized;
+        if(!demo.IsVisible)return;
+        // The preview stays interactive until closed. The real updater still
+        // uses Complete(token) and continues without waiting for user input.
+        demo.MarkComplete();
+        demo.Wake();
     }
 
     internal void Update((long bytes,long? total) value)
     {
-        if (complete) return;
-        Wake();
-        status.Text = $"Загружено {value.bytes / 1048576d:F1} МБ";
-        if (value.total is > 0)
+        if(complete || closed)return;
+        long bytes=Math.Max(0,value.bytes);
+        double mb=bytes/1048576d;
+        if(value.total is >0)
         {
-            target = Math.Min(.999, (double)value.bytes / value.total.Value);
-            percent.Text = $"{(int)(100*target)}%";
+            unknown=false;
+            target=Math.Max(target,Math.Min(.999,bytes/(double)value.total.Value));
+            Percent.Text=$"{(int)(100*target)}%";
+            Status.Text=preview?"Предпросмотр":bytes>=value.total.Value?"Проверка обновления…":
+                $"Загружено {mb:F1} из {value.total.Value/1048576d:F1} МБ";
         }
-        else percent.Text = "…";
+        else if(unknown)
+        {
+            Percent.Text="…";
+            Status.Text=$"Загружено {mb:F1} МБ";
+        }
+        Line.Width=276*target;
+        Wake();
+    }
+
+    void MarkComplete()
+    {
+        complete=true;
+        unknown=false;
+        target=1;
+        Percent.Text="100%";
+        Status.Text="Загружено";
+        RefreshHint(Animate);
+        Line.Width=276;
+    }
+
+    void RefreshHint(bool motion)
+    {
+        if(complete && preview)
+            Status.Text=motion?"Двигайте мышью · Esc, чтобы закрыть":"Анимация отключена · Esc, чтобы закрыть";
     }
 
     internal async Task Complete(CancellationToken token)
     {
-        complete = true;
-        Wake();
-        target = 1;
-        percent.Text = "100%";
-        status.Text = "Загружено";
-        await Task.Delay(850,token);
+        token.ThrowIfCancellationRequested();
+        if(closed)return;
+        MarkComplete();
+        paintPending=true;
+        Draw();
+        if(CanDraw)
+        {
+            double remaining=portrait.LastLaunch-clock.Elapsed.TotalSeconds;
+            int hold=Animate && IsActive?1060+(int)Math.Clamp(remaining*1000,0,340):280;
+            await Task.Delay(hold,token);
+        }
     }
 
     void Draw()
     {
-        bool animate = SystemParameters.ClientAreaAnimation;
-        shown = animate ? Math.Min(target,shown+.1) : target;
-        if (!dirty && shown>=target && (started==0 || Environment.TickCount64-arrivals[started-1]>430))
+        if(!CanDraw){timer.Stop();return;}
+        float now=(float)clock.Elapsed.TotalSeconds;
+        bool animate=Animate && IsActive;
+        bool moved=animate && ReadPointer();
+        // Keep sampling even during a stalled transfer. Once both the pose and
+        // particles have settled there is no reason to repaint a static image.
+        if(paintPending || moved || portrait.Turning || portrait.InFlight ||
+           (unknown && now<2.2f) || now-portrait.LastLaunch<.95f)
         {
-            timer.Stop();
-            return;
+            Paint(now,animate);
+            paintPending=false;
         }
-        dirty=false;
-        Array.Fill(pixels,0x0A0D18);
-        int count = (int)(particles.Length * shown);
-        long now = Environment.TickCount64;
-        while (started<count) arrivals[started++] = now;
-        for (int i=0; i<count; i++)
-        {
-            var grain = particles[i];
-            double x = 170 + grain.Point.X*146;
-            double y = 170 - grain.Point.Y*146;
-            double flight = animate ? Math.Max(0,1-(now-arrivals[i])/380d) : 0;
-            double angle = grain.Seed.X * Math.Tau;
-            x += Math.Cos(angle)*350*flight*flight;
-            y += Math.Sin(angle)*350*flight*flight;
-            double dx=x-cursor.X, dy=y-cursor.Y;
-            double highlight = Math.Max(0, 1 - (dx*dx + dy*dy)/400);
-            if (x<0 || y<0 || x>=Size || y>=Size) continue;
-            int index=(int)y*Size+(int)x;
-            int light=(int)(45+125*grain.Seed.Y+45*highlight+70*flight);
-            int previous=pixels[index];
-            pixels[index]=(Math.Min(255,(previous>>16)+light)<<16)
-                | (Math.Min(255,((previous>>8)&255)+light+15)<<8)
-                | Math.Min(255,(previous&255)+light+60);
-        }
-        frame.WritePixels(new Int32Rect(0,0,Size,Size),pixels,Size*4,0);
+        timer.IsEnabled=animate;
+    }
+
+    void Paint(float time,bool animate)
+    {
+        portrait.Render(time,target,pointer,animate,unknown && time<2.1f);
+        frame.WritePixels(new Int32Rect(0,0,WidthPx,HeightPx),portrait.Pixels,WidthPx*4,0);
     }
 }

@@ -10,7 +10,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Blank_link</AssemblyName><RootNamespace>BlankLink.Client</RootNamespace>
     <ApplicationIcon>..\Brand\Blank_link.ico</ApplicationIcon>
-    <Product>Blank_link</Product><Version>4.6.0</Version>
+    <Product>Blank_link</Product><Version>4.7.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
@@ -24,6 +24,7 @@
     <Resource Include="Art\*.png" Exclude="Art\PrismFar*.png;Art\PrismNear*.png"/>
     <EmbeddedResource Include="*.glsl" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Flowseal.zip" LogicalName="Flowseal.zip"/>
+    <EmbeddedResource Include="SoundCloud.html" LogicalName="SoundCloud.html"/>
     <EmbeddedResource Include="Flowseal-LICENSE.txt" LogicalName="Flowseal-LICENSE.txt"/>
     <Resource Include="Fonts\*.ttf"/><Resource Include="Fonts\*.txt"/>
   </ItemGroup>

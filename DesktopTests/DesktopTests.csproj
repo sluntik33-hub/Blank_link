@@ -26,6 +26,7 @@
     <EmbeddedResource Include="..\Client\*.glsl" LogicalName="%(Filename)%(Extension)" />
     <Resource Include="..\Client\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)"/>
     <EmbeddedResource Include="..\Client\Flowseal.zip" LogicalName="Flowseal.zip"/>
+    <EmbeddedResource Include="..\Client\SoundCloud.html" LogicalName="SoundCloud.html"/>
     <EmbeddedResource Include="..\Client\Flowseal-LICENSE.txt" LogicalName="Flowseal-LICENSE.txt"/>
   </ItemGroup>
 </Project>
