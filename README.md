@@ -9,7 +9,7 @@
 Сравните их на своём подключении и запустите подходящий одной кнопкой.</p>
 
 <p align="center">
-  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3-win-x64.zip"><strong>↓ Скачать Blank_link 4.3 для Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.1/Blank_link-4.3.1-win-x64.zip"><strong>↓ Скачать Blank_link 4.3.1 для Windows x64</strong></a> &nbsp;·&nbsp;
   <a href="docs/bot.md">Вход через Telegram</a> &nbsp;·&nbsp;
   <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3.mp4">Видео · 21 с</a>
 </p>
@@ -23,7 +23,7 @@
 
 ## Первый запуск
 
-1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
+1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.1/Blank_link-4.3.1-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
 2. Откройте **@Blank_link_bot** на телефоне или нажмите **Открыть Telegram-бота** на ПК. В чате с **@Blank_link_bot** нажмите **Старт**, затем **Получить логин и пароль**.
 3. Введите полученные данные в Blank_link в течение 15 минут. При первом входе выберите имя профиля. Подтвердите запрос Windows для запуска сетевого модуля.
 
@@ -71,7 +71,7 @@ Blank_link использует встроенный Zapret с WinDivert и со
 
 ## Полезные ссылки
 
-- [Скачать релиз 4.3 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.3.0)
+- [Скачать релиз 4.3.1 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.3.1)
 - [Вход, защита пароля и данные в Telegram](docs/bot.md)
 - [Обновление и частые вопросы](docs/faq.md)
 - [Сборка из исходников и тесты](docs/build.md)

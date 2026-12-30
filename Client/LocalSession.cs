@@ -57,13 +57,23 @@ internal sealed class LocalSession
         return true;
     }
 
-    string NameFile(string login) => Path.Combine(Path.GetDirectoryName(file)!, login + ".name");
+    string NameFile(string login)
+    {
+        var digest = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(login));
+        return Path.Combine(Path.GetDirectoryName(file)!, Convert.ToHexString(digest) + ".name");
+    }
     static internal bool ValidDisplayName(string? name) => name is {Length: >0 and <=32} &&
         !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format);
     string? ReadName(string login)
     {
         var name=Vault.Read(NameFile(login));
-        return ValidDisplayName(name)?name:null;
+        if (ValidDisplayName(name)) return name;
+        string legacy = Path.Combine(Path.GetDirectoryName(file)!, login + ".name");
+        name = Vault.Read(legacy);
+        if (!ValidDisplayName(name)) return null;
+        Vault.Write(NameFile(login), name!);
+        File.Delete(legacy);
+        return name;
     }
     internal void SaveName(string name)
     {
