@@ -47,7 +47,7 @@ internal sealed class DownloadWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = new SolidColorBrush(Color.FromRgb(10,13,24));
         Foreground = Brushes.White;
-        var image = new Image { Source = frame, Width = Size, Height = Size };
+        var image = new Image { Cursor = System.Windows.Input.Cursors.Arrow, Source = frame, Width = Size, Height = Size };
         image.MouseMove += (_,e) => cursor = e.GetPosition(image);
         image.MouseLeave += (_,_) => cursor = new(-100,-100);
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -102,12 +102,10 @@ internal sealed class DownloadWindow : Window
             x += Math.Cos(angle)*350*flight*flight;
             y += Math.Sin(angle)*350*flight*flight;
             double dx=x-cursor.X, dy=y-cursor.Y;
-            double push = Math.Max(0,1-Math.Sqrt(dx*dx+dy*dy)/48);
-            x += dx*push*1.6;
-            y += dy*push*1.6;
+            double highlight = Math.Max(0, 1 - (dx*dx + dy*dy)/400);
             if (x<0 || y<0 || x>=Size || y>=Size) continue;
             int index=(int)y*Size+(int)x;
-            int light=(int)(45+125*grain.Seed.Y+75*push+70*flight);
+            int light=(int)(45+125*grain.Seed.Y+45*highlight+70*flight);
             int previous=pixels[index];
             pixels[index]=(Math.Min(255,(previous>>16)+light)<<16)
                 | (Math.Min(255,((previous>>8)&255)+light+15)<<8)
