@@ -74,6 +74,7 @@ public partial class MainWindow : Window
         if (!preview)
         {
             EnableTray(account??throw new InvalidOperationException("Сначала войдите в Blank_link."),wake);
+            WatchReleases();
             SystemParameters.StaticPropertyChanged += MotionChanged;
             Closed += (_,_) => SystemParameters.StaticPropertyChanged -= MotionChanged;
         }
@@ -314,7 +315,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task TestAllAsync(CancellationToken token)
+    private Task TestAllAsync(CancellationToken token) => TestAllAsync(token,null);
+
+    private async Task TestAllAsync(CancellationToken token, Action<string>? report)
     {
         Strategy? previous = engine.Running ? engine.Current : null;
         var originalSelection = Selected;
@@ -330,6 +333,7 @@ public partial class MainWindow : Window
             Progress.Visibility = Visibility.Visible;
             var baseline = await NetworkTest.MeasureAsync(token);
             token.ThrowIfCancellationRequested();
+            report?.Invoke("Напрямую: "+baseline.Summary+" · "+baseline.SoundCloud.Detail+" · "+baseline.SoundCloud.ProbeDetails);
             Progress.Value = 1;
             foreach (var row in rows) row.Update(null);
 
@@ -347,9 +351,11 @@ public partial class MainWindow : Window
                     if (!engine.Running)
                         throw new InvalidOperationException("Соединение прервано во время проверки.");
                     row.Update(result);
+                    report?.Invoke($"{row.Name}: {result.Summary} · {result.SoundCloud.Detail} · {result.SoundCloud.ProbeDetails} · Discord TCP {ProfileRow.Duration(result.DiscordTcp)} · YouTube HTTPS {ProfileRow.Duration(result.YouTubeMilliseconds)}");
                 }
                 catch (Exception error) when (error is not OperationCanceledException)
                 {
+                    report?.Invoke(row.Name+": "+Diagnostics.SafeError(error));
                     failures++;
                     row.Update(null, error.Message);
                 }

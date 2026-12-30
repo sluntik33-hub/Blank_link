@@ -9,9 +9,9 @@
 Сравните их на своём подключении и запустите подходящий одной кнопкой.</p>
 
 <p align="center">
-  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2-win-x64.zip"><strong>↓ Скачать Blank_link 4.2 для Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3-win-x64.zip"><strong>↓ Скачать Blank_link 4.3 для Windows x64</strong></a> &nbsp;·&nbsp;
   <a href="docs/bot.md">Вход через Telegram</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2.mp4">Видео · 21 с</a>
+  <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3.mp4">Видео · 21 с</a>
 </p>
 
 <p align="center">
@@ -23,15 +23,23 @@
 
 ## Первый запуск
 
-1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
-2. Нажмите **Открыть Telegram-бота**. В чате с **@Blank_link_bot** нажмите **Старт**, затем **Получить логин и пароль**.
-3. Введите полученные данные в том же окне Blank_link в течение 15 минут. Подтвердите запрос Windows для запуска сетевого модуля.
+1. **[Скачайте ZIP для Windows x64](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3-win-x64.zip)**, распакуйте и откройте **Blank_link.exe**.
+2. Откройте **@Blank_link_bot** на телефоне или нажмите **Открыть Telegram-бота** на ПК. В чате с **@Blank_link_bot** нажмите **Старт**, затем **Получить логин и пароль**.
+3. Введите полученные данные в Blank_link в течение 15 минут. При первом входе выберите имя профиля. Подтвердите запрос Windows для запуска сетевого модуля.
 
 <p align="center"><img src="docs/images/telegram-signin.png" width="370" alt="Вход в Blank_link. Кнопка открытия Telegram-бота и два поля для логина и пароля."></p>
 
 Клиент использует официального бота проекта. Для выдачи нового пароля панель бота должна работать на компьютере владельца. Сеанс Windows сохраняется на 30 дней.
 
 [Вход через Telegram](docs/bot.md) · [Частые вопросы](docs/faq.md) · [Проверка SHA-256](docs/faq.md#sha256)
+
+## Обновления и диагностика
+
+Начиная с 4.3 клиент проверяет выпуски при открытии и во время работы. Когда выходит обновление, в заголовке появляется кнопка. В настройках есть кнопка **Обновления**. При установке Blank_link останавливает профиль, проверяет подпись выпуска, заменяет EXE и открывается снова. Для перехода с 4.2 один раз скачайте 4.3.
+
+Если сервис не открывается, зайдите в **Настройки → Диагностика**. Укажите город и провайдера по желанию. Полная проверка переключает десять профилей и восстанавливает прежнее подключение. В конце скопированный отчёт можно передать в поддержку. Для SoundCloud в нём есть результаты по сайту, API, плееру и аудиосерверу.
+
+<p align="center"><img src="docs/images/welcome.png" width="40%" alt="Имя профиля после входа"> <img src="docs/images/diagnostics.png" width="48%" alt="Настройки диагностики"></p>
 
 ## Как выбрать профиль
 
@@ -63,7 +71,7 @@ Blank_link использует встроенный Zapret с WinDivert и со
 
 ## Полезные ссылки
 
-- [Скачать релиз 4.2 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.2.0)
+- [Скачать релиз 4.3 и сверить контрольные суммы](https://github.com/sluntik33-hub/Blank_link/releases/tag/v4.3.0)
 - [Вход, защита пароля и данные в Telegram](docs/bot.md)
 - [Обновление и частые вопросы](docs/faq.md)
 - [Сборка из исходников и тесты](docs/build.md)

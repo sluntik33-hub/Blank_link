@@ -1,13 +1,13 @@
 using System.IO;
-using System.Security.Cryptography;
 using BlankLink.Access;
+using System.Security.Cryptography;
 using BlankLink.Login;
 
 namespace BlankLink.Client;
 
-internal sealed record ClientAccount(string Login, long Until)
+internal sealed record ClientAccount(string Login, long Until, string? Nick = null)
 {
-    internal string Name => Login;
+    internal string Name => Nick ?? Login;
 }
 
 internal sealed class LocalSession
@@ -32,12 +32,18 @@ internal sealed class LocalSession
     internal bool Login(string login, string password)
     {
         login = login.ToLowerInvariant();
-        long? until = Verify(login, Challenge, password, newLogin: true);
+        string request = Challenge;
+        if (password.StartsWith("P.", StringComparison.Ordinal))
+        {
+            request = new string('0', 32);
+            password = password[2..];
+        }
+        long? until = Verify(login, request, password, newLogin: true);
         if (until == null) return false;
 
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        Vault.Write(file, string.Join("\n", login, Challenge, password));
-        User = new(login, until.Value);
+        Vault.Write(file, string.Join("\n", login, request, password));
+        User = new(login, until.Value, ReadName(login));
         return true;
     }
 
@@ -47,8 +53,23 @@ internal sealed class LocalSession
         if (Vault.Read(file)?.Split('\n') is not [string login, string request, string password]) return false;
         long? until = Verify(login, request, password, newLogin: false);
         if (until == null) return false;
-        User = new(login, until.Value);
+        User = new(login, until.Value, ReadName(login));
         return true;
+    }
+
+    string NameFile(string login) => Path.Combine(Path.GetDirectoryName(file)!, login + ".name");
+    static internal bool ValidDisplayName(string? name) => name is {Length: >0 and <=32} &&
+        !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format);
+    string? ReadName(string login)
+    {
+        var name=Vault.Read(NameFile(login));
+        return ValidDisplayName(name)?name:null;
+    }
+    internal void SaveName(string name)
+    {
+        if(User==null || !ValidDisplayName(name))throw new ArgumentException("Введите имя от 1 до 32 символов.");
+        Vault.Write(NameFile(User.Login),name.Trim());
+        User=User with {Nick=name.Trim()};
     }
 
     internal bool Valid() => User is { } account && account.Until > Now;

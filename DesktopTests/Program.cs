@@ -34,6 +34,57 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        if(args.Args is ["--settings-previews",string destination])
+        {
+            try{
+                Directory.CreateDirectory(destination);
+                var intro=new Welcome{ShowInTaskbar=false,ShowActivated=false,Opacity=0};
+                intro.Show();
+                await Task.Delay(1050);
+                intro.UpdateLayout();
+                Save(intro,destination,"welcome");
+                intro.Close();
+                var diagnostic=new DiagnosticDialog((_,_,_)=>Task.CompletedTask){ShowInTaskbar=false,ShowActivated=false,Opacity=0};
+                diagnostic.Show();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Save(diagnostic,destination,"diagnostics");
+                diagnostic.Close();
+                Shutdown(0);
+            }catch(Exception ex){Console.Error.WriteLine(ex);Shutdown(1);}
+            return;
+        }
+        if(args.Args is ["--release-check",string manifest,string source,string previous])
+        {
+            try
+            {
+                var info=System.Text.Json.JsonSerializer.Deserialize<ReleaseInfo>(File.ReadAllText(manifest))!;
+                Require(info.Trusted(),"release signature");
+                Require(!(info with {Version="99.0.0"}).Trusted(),"reject altered release");
+                var dir=Directory.CreateTempSubdirectory("BlankLinkSwapTest-");
+                var path=Path.Combine(dir.FullName,"Blank_link.exe");
+                File.Copy(previous,path);
+                try{
+                    try{await ReleaseUpdate.InstallVerified(info,previous,path);throw new Exception("accepted wrong exe");}
+                    catch(InvalidDataException){ReleaseUpdate.VerifyFile(path,Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(previous))));}
+                    await ReleaseUpdate.InstallVerified(info,source,path);
+                    ReleaseUpdate.VerifyFile(path,info.ExeHash);
+                    Require(true,"update replaces an older executable with the verified release");
+                }finally{File.Delete(path);dir.Delete();}
+                Shutdown(0);
+            }catch(Exception ex){Console.Error.WriteLine(ex);Shutdown(1);}
+            return;
+        }
+        if(args.Args is ["--diagnostic-check"])
+        {
+            try{
+                Console.WriteLine(Diagnostics.SystemInfo(AppContext.BaseDirectory,null));
+                foreach(var line in await Diagnostics.Endpoints(CancellationToken.None))Console.WriteLine(line);
+                var sc=await SoundCloud.CheckAsync(CancellationToken.None);
+                Require(sc.ProbeDetails.Split('|').Length==4,"SoundCloud detail for four hosts");
+                Shutdown(0);
+            }catch(Exception ex){Console.Error.WriteLine(ex);Shutdown(1);}
+            return;
+        }
         if(args.Args is ["--particles",string folder,string backend])
         {
             try{AgentDiagnostics.Run(folder,backend);Shutdown(0);}
@@ -96,6 +147,20 @@ public partial class App : Application
                 clock.GetUtcNow().ToUnixTimeSeconds())), "reject password from another issuer");
             Require(!identity.Login(login, AccessPass.Issue(issuer, login, identity.Challenge,
                 clock.GetUtcNow().ToUnixTimeSeconds() - AccessPass.SignInSeconds)), "reject expired password on first login");
+            var phone = new LocalSession(root, key, clock);
+            string mobile = "P."+AccessPass.Issue(issuer, login, new string('0',32), clock.GetUtcNow().ToUnixTimeSeconds());
+            Require(phone.Login(login,mobile),"phone password works without desktop link");
+            Require(!phone.Login("bl-abcdef012345",mobile),"phone password bound to login");
+            phone.SaveName("Гость");
+            var returning = new LocalSession(root, key, clock);
+            Require(returning.Restore() && returning.User?.Name=="Гость","display name survives restart");
+            phone.Logout();
+            var intro = new Welcome();
+            intro.Nick.Text="   ";
+            Require(!intro.ContinueButton.IsEnabled,"empty name rejected");
+            intro.Nick.Text="Мария";
+            Require(intro.ContinueButton.IsEnabled && intro.DisplayName=="Мария","name input accepts Cyrillic");
+            intro.Close();
             var form = new SignIn(identity, theme:Edition.Light)
                 { ShowActivated = false, Opacity = 0, ShowInTaskbar = false };
             form.Loaded += (_,_) =>

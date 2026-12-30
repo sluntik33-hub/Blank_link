@@ -23,7 +23,7 @@
             </DockPanel>
             <TextBlock Text="Вход в приложение" FontFamily="{StaticResource Display}" FontWeight="SemiBold" FontSize="24" Margin="0,35,0,11"/>
             <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="{DynamicResource Sub}" LineHeight="22" MinHeight="52"
-                       Text="Откройте бота, нажмите «Старт», затем «Получить логин и пароль». Введите их в этом окне в течение 15 минут."/>
+                       Text="Откройте @Blank_link_bot на телефоне или компьютере. Нажмите «Старт» и «Получить логин и пароль»."/>
             <Button x:Name="Telegram" HorizontalAlignment="Stretch" Content="Открыть Telegram-бота" Click="OpenBot" Padding="14,13"
                     Background="{DynamicResource Chip}" Foreground="{DynamicResource Accent}" Margin="0,9,0,22"/>
             <TextBlock Text="Логин" FontWeight="Medium"/>

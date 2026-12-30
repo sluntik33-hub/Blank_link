@@ -1,0 +1,12 @@
+<Window x:Class="BlankLink.Client.DiagnosticDialog" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Blank_link · Диагностика" Width="560" Height="500" MinWidth="400" MinHeight="410" WindowStartupLocation="CenterOwner" Icon="Blank_link.ico"
+ Background="#10131C" Foreground="#F6F7FF" FontFamily="{StaticResource BodyFace}" FontSize="15">
+ <Border Background="#10131C" Padding="24"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+ <TextBlock Text="Диагностика подключения" FontFamily="{StaticResource Display}" FontSize="22"/>
+ <TextBlock Grid.Row="1" Margin="0,10,0,14" TextWrapping="Wrap" Foreground="#BDC7DC" Text="Проверим Windows, сетевой модуль и доступ к сервисам. Готовый отчёт скопируется в буфер обмена."/>
+ <StackPanel Grid.Row="2"><TextBlock Text="Город и провайдер (по желанию)"/><TextBox x:Name="Place" Background="#171E2D" Foreground="White" CaretBrush="White" BorderBrush="#485571" MaxLength="100" Padding="8" Margin="0,4,0,8"/></StackPanel>
+ <CheckBox Grid.Row="3" x:Name="Full" IsChecked="True" Foreground="White" Margin="0,4,0,14" ><TextBlock TextWrapping="Wrap" Text="Сравнить 10 профилей. Подключение будет временно переключаться."/></CheckBox>
+ <TextBox Grid.Row="4" x:Name="Report" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="8" FontFamily="Consolas" FontSize="13" Background="#171E2D" Foreground="#DEF0FF"/>
+ <DockPanel Grid.Row="5" Margin="0,14,0,0"><Button DockPanel.Dock="Right" x:Name="Go" Click="Run" Content="Проверить" Padding="15,7"/><TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/></DockPanel>
+ </Grid></Border>
+</Window>

@@ -50,7 +50,7 @@ public partial class SignIn:Window
         try
         {
             ok=await Task.Run(()=>session.Login(login,password));
-            if(!ok)Error("Данные не подошли. Снова откройте бота из этого окна и получите пароль.");
+            if(!ok)Error("Данные не подошли. Получите свежий пароль у @Blank_link_bot и проверьте логин.");
         }
         catch{Error("Не удалось сохранить вход. Проверьте доступ к профилю Windows.");}
         finally{signing=false;Secret.Clear();Submit.Content="Войти";Submit.IsEnabled=true;}

@@ -1,4 +1,4 @@
-[← Blank_link 4.2](../README.md) · [Скачать ZIP](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2-win-x64.zip) · [Посмотреть видео, 21 с](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.2.0/Blank_link-4.2.mp4)
+[← Blank_link 4.3](../README.md) · [Скачать ZIP](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3-win-x64.zip) · [Посмотреть видео, 21 с](https://github.com/sluntik33-hub/Blank_link/releases/download/v4.3.0/Blank_link-4.3.mp4)
 
 # Шесть фонов и три темы
 

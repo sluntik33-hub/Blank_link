@@ -1,0 +1,27 @@
+<Window x:Class="BlankLink.Client.Welcome" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Blank_link · Имя профиля" Icon="Blank_link.ico" Width="470" Height="400" MinWidth="380" MinHeight="330"
+ WindowStartupLocation="CenterScreen" Background="{DynamicResource Stage}" Foreground="{DynamicResource Ink}" FontFamily="{StaticResource BodyFace}">
+ <Window.Resources><ResourceDictionary Source="Controls.xaml"/></Window.Resources>
+ <Border Background="{DynamicResource Stage}" Padding="28"><Grid>
+  <StackPanel x:Name="Brand" VerticalAlignment="Top" HorizontalAlignment="Center" IsHitTestVisible="False">
+   <StackPanel.RenderTransform><TranslateTransform x:Name="Slide" Y="94"/></StackPanel.RenderTransform>
+   <Image Source="Blank_link.png" Height="62" Width="62" RenderOptions.BitmapScalingMode="HighQuality"/>
+   <TextBlock Text="Blank_link" FontFamily="{StaticResource Display}" FontSize="19" HorizontalAlignment="Center" Margin="0,6"/>
+  </StackPanel>
+  <StackPanel x:Name="Form" VerticalAlignment="Center" Margin="0,97,0,0" Opacity="0">
+   <TextBlock Text="Как вас называть?" FontFamily="{StaticResource Display}" FontSize="21" Margin="2,0,0,13"/>
+   <Border BorderBrush="{DynamicResource InputEdge}" BorderThickness="1" CornerRadius="18" Background="{DynamicResource TrackBack}" Padding="16,8">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="Flight" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" FontFamily="Consolas" Foreground="{DynamicResource Accent}" Opacity="0"><TextBlock.RenderTransform><TranslateTransform x:Name="Fly"/></TextBlock.RenderTransform></TextBlock>
+     <TextBlock x:Name="Mound" FontFamily="Consolas" Foreground="{DynamicResource Accent}" FontSize="9" LineHeight="9" VerticalAlignment="Center" TextAlignment="Center"/>
+     <Grid Grid.Column="1" Margin="8,0,0,0">
+      <TextBlock x:Name="Placeholder" Text="Имя в приложении" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+      <TextBox x:Name="Nick" AutomationProperties.Name="Имя в приложении" FontSize="18" Foreground="{DynamicResource Ink}" Background="Transparent" BorderThickness="0" Height="44"
+       CaretBrush="{DynamicResource Accent}" VerticalContentAlignment="Center" MaxLength="32" TextChanged="Typed"/>
+     </Grid>
+    </Grid>
+   </Border>
+   <Button x:Name="ContinueButton" Content="Продолжить" Background="#265BE2" Foreground="White" HorizontalAlignment="Right" Margin="0,16,0,0" Padding="20,9" IsDefault="True" IsEnabled="False" Click="Accept"/>
+  </StackPanel>
+ </Grid></Border>
+</Window>

@@ -20,6 +20,8 @@
             <DockPanel Margin="28,0,14,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                             WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="AvailableRelease" Visibility="Collapsed" Content="Обновить приложение" Click="CheckReleaseClick"
+                            Background="{DynamicResource Chip}" Foreground="{DynamicResource Accent}" Padding="12,7" Margin="0,0,8,0"/>
                     <Button x:Name="UserButton" Style="{StaticResource WindowButton}" Width="Auto" Height="40" Padding="12,7" Margin="0,0,6,0"
                             Click="UserClick" ToolTip="Выйти из аккаунта" local:Zoom.Factor="1.045">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -133,7 +135,7 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/><RowDefinition/>
+                            <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <DockPanel Margin="13,0,12,17">
                             <Button DockPanel.Dock="Right" Click="ToggleSettings" HorizontalAlignment="Right" Padding="18,9" Content="Готово"
@@ -170,6 +172,10 @@
                             <ListBox.Template><ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate></ListBox.Template>
                             <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1" Rows="6"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                         </ListBox>
+                        <UniformGrid Grid.Row="5" Columns="2" Margin="7,8,7,0">
+                            <Button Margin="2,0" Padding="6,7" Click="OpenDiagnostic" Content="Диагностика"/>
+                            <Button Margin="2,0" Padding="6,7" Click="CheckReleaseClick" Content="Обновления"/>
+                        </UniformGrid>
                     </Grid>
                 </Border>
                 <Grid Grid.Column="1" Margin="24,0,0,0">

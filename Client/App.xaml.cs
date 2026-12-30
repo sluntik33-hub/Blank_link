@@ -15,14 +15,24 @@ public partial class App : Application
     private Mutex? instance;
     private EventWaitHandle? wake;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         using var identity = WindowsIdentity.GetCurrent();
         bool elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
 
+        ShutdownMode=ShutdownMode.OnExplicitShutdown;
+        if(e.Args is ["--apply-release",string installPath])
+        {
+            if(elevated){Shutdown(2);return;}
+            try{await ReleaseUpdate.Apply(installPath);Shutdown();}
+            catch(Exception ex){MessageBox.Show(ex.Message,"Обновление Blank_link");Shutdown(1);}
+            return;
+        }
+        bool updated=!elevated && e.Args is ["--updated",_];
+        if(updated)await ReleaseUpdate.CleanStage(e.Args[1]);
         bool afterLogin = elevated && e.Args is ["--open-session"];
-        if (e.Args.Length > 0 && !afterLogin)
+        if (e.Args.Length > 0 && !afterLogin && !updated)
         {
             if (elevated || e.Args.Length != 2)
                 Shutdown(2);
@@ -38,6 +48,7 @@ public partial class App : Application
             {
                 // The sign-in dialog and the Telegram link run at normal integrity.
                 // No login, password or bearer token crosses the UAC command line.
+                if(!updated && ReleaseUpdate.TakeInstallRequest() && await ReleaseUpdate.OfferAtStartup()){Shutdown();return;}
                 if (!TryRestoreWindow() && Authenticate(new LocalSession()))
                 {
                     using var launched = Process.Start(new ProcessStartInfo(Environment.ProcessPath!)
@@ -69,8 +80,9 @@ public partial class App : Application
                 Shutdown(1);
                 return;
             }
-            if (!afterLogin && !Authenticate(session)) { Shutdown(); return; }
-            MainWindow=new MainWindow(null,session,wake);
+            if (afterLogin ? !EnsureName(session) : !Authenticate(session)) { Shutdown(); return; }
+            var main=new MainWindow(null,session,wake);
+            MainWindow=main;
             ShutdownMode=ShutdownMode.OnMainWindowClose;
             MainWindow.Show();
         }
@@ -83,10 +95,23 @@ public partial class App : Application
 
     private bool Authenticate(LocalSession session)
     {
-        if (session.Restore()) return true;
+        if (!session.Restore())
+        {
         var login = new SignIn(session);
         MainWindow = login;
-        return login.ShowDialog() == true;
+        if(login.ShowDialog()!=true)return false;
+        }
+        return EnsureName(session);
+    }
+
+    private bool EnsureName(LocalSession session)
+    {
+        if (session.User?.Nick != null) return true;
+        var intro = new Welcome();
+        MainWindow = intro;
+        if (intro.ShowDialog() != true) return false;
+        session.SaveName(intro.DisplayName);
+        return true;
     }
 
     private static bool TryRestoreWindow()
