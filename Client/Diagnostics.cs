@@ -10,11 +10,11 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
-using System.Windows.Media;
+using System.Text.RegularExpressions;
 
 namespace BlankLink.Client;
 
-internal static class Diagnostics
+internal static partial class Diagnostics
 {
     internal static string SafeError(Exception error)
     {
@@ -37,12 +37,12 @@ internal static class Diagnostics
 
     static string AdapterInfo(NetworkInterface adapter)
     {
-        var info=adapter.GetIPProperties();
         var summary=new StringBuilder(adapter.NetworkInterfaceType.ToString());
-        summary.Append($" IPv4={adapter.Supports(NetworkInterfaceComponent.IPv4)} IPv6={adapter.Supports(NetworkInterfaceComponent.IPv6)}");
-        summary.Append($" DNS={info.DnsAddresses.Count} шлюзов={info.GatewayAddresses.Count}");
         try
         {
+            var info=adapter.GetIPProperties();
+            summary.Append($" IPv4={adapter.Supports(NetworkInterfaceComponent.IPv4)} IPv6={adapter.Supports(NetworkInterfaceComponent.IPv6)}");
+            summary.Append($" DNS={info.DnsAddresses.Count} шлюзов={info.GatewayAddresses.Count}");
             if(adapter.Speed>0)summary.Append($" канал={adapter.Speed/1000000} Мбит/с");
             if(info.GetIPv4Properties() is {} ipv4)summary.Append($" MTU={ipv4.Mtu}");
             var counters=adapter.GetIPStatistics();
@@ -59,20 +59,21 @@ internal static class Diagnostics
         var b=new StringBuilder();
         void Section(string title,Func<string> read)
         {
-            try{b.AppendLine(title+": "+read());}
+            try{b.AppendLine(title+": "+read().ReplaceLineEndings(" "));}
             catch(Exception e){b.AppendLine(title+": "+SafeError(e));}
         }
         Section("Windows",()=>RuntimeInformation.OSDescription+" · "+RuntimeInformation.OSArchitecture);
         Section("Регион Windows",()=>RegionInfo.CurrentRegion.DisplayName+" · "+TimeZoneInfo.Local.StandardName);
-        Section("CPU",()=>Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","?")+" · потоков "+Environment.ProcessorCount);
-        Section("Память",()=>{var m=new Memory{Size=(uint)Marshal.SizeOf<Memory>()};return GlobalMemoryStatusEx(ref m)?$"{m.Physical>>20} МБ, свободно {m.Free>>20} МБ":"нет данных";});
+        Section("CPU",()=>HardwareText(Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","?"))+" · потоков "+Environment.ProcessorCount);
+        Section("Память",()=>{var m=new Memory{Size=(uint)Marshal.SizeOf<Memory>()};return GlobalMemoryStatusEx(ref m)?$"{m.Physical>>20} МБ, свободно {m.Free>>20} МБ · нагрузка ОЗУ {m.Load}%"+(m.Load>=90?" · мало свободной памяти":""):"нет данных";});
         Section("Графика",()=>{
             using var k=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
             if(k==null)return "нет данных";
             var cards=new List<string>();
             foreach(string n in k.GetSubKeyNames().Where(n=>n.Length==4&&n.All(char.IsDigit))){
                 using var card=k.OpenSubKey(n);
-                if(card?.GetValue("DriverDesc") is string gpu)cards.Add(gpu+" "+card.GetValue("DriverVersion"));
+                if(card?.GetValue("DriverDesc") is string gpu)cards.Add(HardwareText(gpu)+" "+HardwareText(card.GetValue("DriverVersion")));
+                if(cards.Count==4)break;
             }
             return string.Join(", ",cards);
         });
@@ -85,23 +86,32 @@ internal static class Diagnostics
             {
                 if(!name.StartsWith("WinDivert",StringComparison.OrdinalIgnoreCase))continue;
                 using var driver=services!.OpenSubKey(name);
-                list.Add(name+" Start="+driver?.GetValue("Start"));
+                string kind=Regex.IsMatch(name,@"^WinDivert(?:\d{1,2})?(?:\.\d{1,2})?$",RegexOptions.IgnoreCase)?name:"WinDivert*";
+                int start=driver?.GetValue("Start") is int code?code:-1;
+                list.Add($"{kind} Start={start}"+(start==4?" (запуск отключён)":"")+" · "+DriverState(name));
+                if(list.Count==8)break;
             }
             return list.Count==0?"нет регистраций":string.Join(", ",list);
         });
         Section("Автоконфигурация прокси",()=>Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings","AutoConfigURL",null) is string?"да":"нет");
-        Section("Системный прокси Windows",()=>Convert.ToString(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings","ProxyEnable",0))??"?");
-        Section("Активные интерфейсы",()=>string.Join(", ",NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType!=NetworkInterfaceType.Loopback)
-            .Select(AdapterInfo)));
+        Section("Системный прокси Windows",()=>Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings","ProxyEnable",0) is 1?"1":"0");
+        Section("Активные интерфейсы",()=> {
+            var adapters=ActiveAdapters();
+            int tunnels=adapters.Count(IsTunnel);
+            return (adapters.Length==0?"нет":string.Join(", ",adapters.Take(8).Select(AdapterInfo)))+
+                (adapters.Length>8?$" · ещё {adapters.Length-8}":"")+$" · признаки туннеля: {tunnels} · "+HostsOverrides();
+        });
         foreach(string name in new[]{"winws2.exe","WinDivert.dll","WinDivert64.sys"})
             Section(name,()=>File.Exists(Path.Combine(bin,name))?"присутствует":"отсутствует");
         foreach(string name in new[]{"winws","winws2"})
         {
             Section(name,()=>{
-                var list=new List<string>();
+                int foreign=0;
+                bool owned=false;
                 foreach(var process in Process.GetProcessesByName(name))
-                    using(process)list.Add("PID "+process.Id+(process.Id==ownedPid?" · текущий профиль":" · другой экземпляр"));
-                return list.Count==0?"нет процессов":string.Join(", ",list);
+                    using(process){if(process.Id==ownedPid)owned=true;else foreign++;}
+                return (owned?"текущий профиль":foreign>0?"работает":"нет процессов")+
+                    (foreign>0?$" · другие экземпляры: {foreign} · возможен конфликт":"");
             });
         }
         return b.ToString().TrimEnd();
@@ -110,23 +120,17 @@ internal static class Diagnostics
     static readonly string[] Targets=["https://soundcloud.com/","https://api-v2.soundcloud.com/","https://a-v2.sndcdn.com/",
         "https://playback.media-streaming.soundcloud.cloud/","https://discord.com/api/v10/gateway","https://gateway.discord.gg/",
         "https://www.youtube.com/generate_204","https://redirector.googlevideo.com/","https://api.telegram.org/","https://github.com/"];
-    internal static Task<string[]> Endpoints(CancellationToken token)=>Task.WhenAll(Targets.Select(url=>Probe(new Uri(url),token)));
+    internal static Task<string[]> Endpoints(CancellationToken token)=>Task.WhenAll(Targets.Select(url=>ProbeWithTiming(new Uri(url),token)));
     static async Task<string> CompareDns(string host,CancellationToken cancel)
     {
         using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(4));
         try
         {
-            using var client=new HttpClient(new SocketsHttpHandler{UseProxy=false,AllowAutoRedirect=false})
-                {MaxResponseContentBufferSize=65536};
+            var remote=await SoundCloudDns.Lookup(host,MusicDns.Google,limit.Token);
             var local=await Dns.GetHostAddressesAsync(host,AddressFamily.InterNetwork,limit.Token);
-            var json=await client.GetStringAsync($"https://dns.google/resolve?name={host}&type=A",limit.Token);
-            using var result=System.Text.Json.JsonDocument.Parse(json);
-            var remote=result.RootElement.GetProperty("Answer").EnumerateArray()
-                .Where(entry=>entry.GetProperty("type").GetInt32()==1)
-                .Select(entry=>entry.GetProperty("data").GetString()).ToHashSet();
-            bool overlap=local.Any(address=>remote.Contains(address.ToString()));
-            return $" · IPv4 Windows/Google DNS {local.Length}/{remote.Count}, общие адреса: {(overlap?"да":"нет")}";
+            bool overlap=local.Intersect(remote).Any();
+            return $" · IPv4 Windows/Google DNS {local.Length}/{remote.Length}, общие адреса: {(overlap?"да":"нет")}";
         }
         catch(Exception) when(!cancel.IsCancellationRequested){return " · сравнение DNS недоступно";}
     }
@@ -143,17 +147,24 @@ internal static class Diagnostics
         limit.CancelAfter(TimeSpan.FromSeconds(7));
         try
         {
-            using var handler=new SocketsHttpHandler{UseProxy=false,AllowAutoRedirect=false};
+            using var handler=new SocketsHttpHandler{UseProxy=false,AllowAutoRedirect=false,UseCookies=false};
             handler.ConnectCallback=async (ctx,ct)=>{
                 var addresses=await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host,ct);
-                trace.Append($"DNS {addresses.Length} адресов, {elapsed.ElapsedMilliseconds} мс · ");
+                trace.Append($"DNS A/AAAA {addresses.Count(a=>a.AddressFamily==AddressFamily.InterNetwork)}/{addresses.Count(a=>a.AddressFamily==AddressFamily.InterNetworkV6)}, {Milliseconds(elapsed.ElapsedMilliseconds)} мс · ");
+                addresses=addresses.Where(PublicAddress).ToArray();
+                if(addresses.Length==0)
+                {
+                    trace.Append("нет публичного адреса · ");
+                    throw new SocketException((int)SocketError.NoData);
+                }
                 stage="TCP";
                 long tcpStart=elapsed.ElapsedMilliseconds;
                 var socket=new Socket(SocketType.Stream,ProtocolType.Tcp);
                 try{await socket.ConnectAsync(addresses,ctx.DnsEndPoint.Port,ct);}
                 catch{socket.Dispose();throw;}
                 connected=elapsed.ElapsedMilliseconds;
-                trace.Append($"TCP {socket.AddressFamily} {connected-tcpStart} мс · ");
+                var address=((IPEndPoint)socket.RemoteEndPoint!).Address;
+                trace.Append($"TCP {Family(address)} {Milliseconds(connected-tcpStart)} мс · ");
                 stage="TLS/HTTPS";
                 return new NetworkStream(socket,ownsSocket:true);
             };

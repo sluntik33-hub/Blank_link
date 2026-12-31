@@ -28,6 +28,12 @@ public partial class App : Application
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         base.OnStartup(args);
+        if(args.Args is ["--profile-checks",string previewDirectory])
+        {
+            try { await ProfileChecks(previewDirectory); Shutdown(0); }
+            catch(Exception e) { Console.Error.WriteLine(e); Shutdown(1); }
+            return;
+        }
         if(args.Args is ["--motion", string kind, string captureDirectory])
         {
             try { MotionChecks.Run(kind,captureDirectory); Shutdown(0); }
@@ -116,8 +122,7 @@ public partial class App : Application
         if(args.Args is ["--diagnostic-check"])
         {
             try{
-                Console.WriteLine(Diagnostics.SystemInfo(AppContext.BaseDirectory,null));
-                foreach(var line in await Diagnostics.Endpoints(CancellationToken.None))Console.WriteLine(line);
+                foreach(var line in await Diagnostics.CaptureAsync(AppContext.BaseDirectory,null,CancellationToken.None))Console.WriteLine(line);
                 var sc=await SoundCloud.CheckAsync(CancellationToken.None);
                 Require(sc.ProbeDetails.Split('|').Length==4,"SoundCloud detail for four hosts");
                 Shutdown(0);

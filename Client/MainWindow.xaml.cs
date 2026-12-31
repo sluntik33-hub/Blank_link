@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         SceneBox.SelectedItem=visualStyle;
         LoadDial();
         rows = package.Profiles.Select(p => new ProfileRow(p)).ToArray();
-        if (!preview) rows = Ranking.Restore(rows);
+        if (!preview) rows = Ranking.Restore(rows,package.Candidates);
         Resources["ProfileRowHeight"] = 47d;
         CountLabel.Text = rows.Length.ToString();
         DisplayOrder();
@@ -185,8 +185,11 @@ public partial class MainWindow : Window
         bool activeSelection = running && engine.Current == Selected?.Profile;
         SelectionLabel.Caption = Selected?.Name ?? "Профили";
         SelectionLabel.ToolTip = Selected?.Profile.Description;
+        VariantCaption.Text = Selected?.Variant ?? "Вариант";
+        VariantButton.IsEnabled = !Busy && Selected!=null && !running;
+        VariantButton.ToolTip=running ? "Для смены варианта остановите профиль." : "Выбрать основной или резервный вариант";
         EngineState.Text = testing ? "Проверка соединения" : Busy ? "Изменение подключения…" :
-            !running ? "Отключено" : activeSelection ? "Профиль активен" : $"Работает «{engine.Current?.Name}»";
+            !running ? "Отключено" : activeSelection ? "Профиль активен" : $"Работает «{engine.Current?.DisplayName}»";
         EngineState.ToolTip = running ? $"PID {engine.Pid}" : null;
         shell?.Text(testing?"Blank_link · проверка":running?"Blank_link · "+engine.Current?.Name:"Blank_link · отключено");
         Indicator.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, running ? "Status" : "Sub");
@@ -202,16 +205,16 @@ public partial class MainWindow : Window
         TestButton.ToolTip = testing ? "Прервать проверку" : "Сравнить доступность трёх сервисов";
         var row = Selected;
         var result = row?.Result;
-        SetMetric(DiscordMetric, result?.DiscordTcp);
+        SetMetric(DiscordMetric, result?.DiscordReady == true ? result.DiscordTcp : null);
         SetMetric(YouTubeMetric, result?.YouTubeMilliseconds);
-        DiscordInfo.Text = result is null ? "TCP до шлюза" : $"Доступность {result.Discord}/4";
+        DiscordInfo.Text = result is null ? "TCP до шлюза" : result.GatewayOk == false ? "Шлюз недоступен" : $"TCP · доступно {result.Discord}/4";
         YouTubeInfo.Text = result is null ? "Отклик HTTPS" : $"Доступность {result.YouTube}/4";
         if (row?.Error is not null)
             DiscordInfo.Text = YouTubeInfo.Text = "Ошибка проверки";
 
         var sound = row?.SoundCloud;
         bool checking = activeSelection && (testing || soundCloudProbe is not null);
-        DiscordBlock.ToolTip = "Время TCP-подключения к шлюзу Discord";
+        DiscordBlock.ToolTip = "TCP до шлюза Discord. Сервер звонка может отличаться." + (result==null ? "" : "\n"+result.Stability);
         YouTubeBlock.ToolTip = "Время ответа HTTPS для YouTube";
         SoundCloudInfo.Text = checking ? "Проверяем…" : row?.Error is not null ? "Ошибка проверки"
             : sound is null ? "Доступность" : sound.Complete ? "Все узлы доступны" : "Есть сбои";
@@ -249,9 +252,9 @@ public partial class MainWindow : Window
         string service = button == YouTubeBest ? "YouTube" : button == DiscordBest ? "Discord" : "SoundCloud";
         AutomationProperties.SetName(button,$"Выбрать профиль «{row.Name}» для {service}");
 
-        var basis = button == YouTubeBest ? "Доступность, затем время ответа HTTPS"
+        var basis = button == YouTubeBest ? "Доступность, затем время ответа HTTPS и его разброс"
             : button == SoundCloudBest ? "Все четыре узла доступны. Выбор по времени проверки."
-            : "Доступность, затем время подключения TCP";
+            : "Проверка шлюза и API, затем стабильность TCP и задержка";
         button.ToolTip = $"Лучший профиль для {service} — {row.Name}\n{basis}\n{row.Hint}";
     }
 
@@ -322,11 +325,23 @@ public partial class MainWindow : Window
 
     private async Task TestAllAsync(CancellationToken token, Action<string>? report)
     {
+        // A web probe cannot tell if a native, PTB or browser call is in progress.
+        // Confirm *before* stopping anything, including a third-party profile.
+        var parent = OwnedWindows.OfType<DiagnosticDialog>().FirstOrDefault(w=>w.IsVisible) as Window ?? this;
+        if(MessageBox.Show(parent,"Во время теста подключение на всём ПК будет переключаться. Звонок или игра могут прерваться. После теста вернём прежний профиль.\n\nНачать проверку?",
+            "Проверка профилей",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)
+        {
+            report?.Invoke("Тест профилей: пропущен пользователем");
+            SetStatus("Подключение оставлено без изменений.");
+            return;
+        }
+        token.ThrowIfCancellationRequested();
         await ResolveConflicts(false);
         token.ThrowIfCancellationRequested();
         RejectForeignEngine(engine.Pid);
         Strategy? previous = engine.Running ? engine.Current : null;
         var originalSelection = Selected;
+        var originalVariants = rows.ToDictionary(row=>row, row=>row.Profile);
         int failures = 0;
         bool completed = false;
         try
@@ -334,42 +349,48 @@ public partial class MainWindow : Window
             engine.Stop();
             RejectForeignEngine();
             SetStatus("Проверяем прямое соединение…");
-            Progress.Maximum = rows.Length + 1;
+            Progress.Maximum = package.Candidates.Length + 1;
             Progress.Value = 0;
             Progress.Visibility = Visibility.Visible;
             var baseline = await NetworkTest.MeasureAsync(token);
             token.ThrowIfCancellationRequested();
-            report?.Invoke("Напрямую: "+baseline.Summary+" · "+baseline.SoundCloud.Detail+" · "+baseline.SoundCloud.ProbeDetails);
+            report?.Invoke("Напрямую: "+baseline.Summary+" · "+baseline.EndpointDetail+" · "+baseline.Stability+" · "+baseline.SoundCloud.Detail+" · "+baseline.SoundCloud.ProbeDetails);
             Progress.Value = 1;
-            foreach (var row in rows) row.Update(null);
-
-            for (int i = 0; i < rows.Length; i++)
+            foreach (var row in rows) row.Reset();
+            RankProfiles();
+            int progress=0;
+            foreach (var row in rows)
             {
-                token.ThrowIfCancellationRequested();
-                ProfileRow row = rows[i];
                 Choose(row);
-                SetStatus($"Проверка {i + 1} из {rows.Length}    {row.Name}");
-                try
+                foreach (var option in package.Candidates.Where(p=>p.Name==row.Name))
                 {
-                    await engine.StartAsync(row.Profile, token);
-                    Render();
-                    var result = await NetworkTest.MeasureAsync(token);
-                    if (!engine.Running)
-                        throw new InvalidOperationException("Соединение прервано во время проверки.");
-                    row.Update(result);
-                    report?.Invoke($"{row.Name}: {result.Summary} · {result.SoundCloud.Detail} · {result.SoundCloud.ProbeDetails} · Discord TCP {ProfileRow.Duration(result.DiscordTcp)} · YouTube HTTPS {ProfileRow.Duration(result.YouTubeMilliseconds)}");
+                    token.ThrowIfCancellationRequested();
+                    SetStatus($"Проверка {++progress} из {package.Candidates.Length}    {option.DisplayName}");
+                    RejectForeignEngine();
+                    try
+                    {
+                        await engine.StartAsync(option, token);
+                        Render();
+                        var result = await NetworkTest.MeasureAsync(token);
+                        token.ThrowIfCancellationRequested();
+                        if (!engine.Running)
+                            throw new InvalidOperationException("Соединение прервано во время проверки.");
+                        row.Remember(option,result);
+                    }
+                    catch (Exception error) when (error is not OperationCanceledException)
+                    {
+                        string reason = Diagnostics.SafeError(error);
+                        failures++;
+                        row.Remember(option,null,reason);
+                    }
+                    finally
+                    {
+                        engine.Stop();
+                        Progress.Value = progress + 1;
+                    }
+                    row.SelectBest();
                 }
-                catch (Exception error) when (error is not OperationCanceledException)
-                {
-                    report?.Invoke(row.Name+": "+Diagnostics.SafeError(error));
-                    failures++;
-                    row.Update(null, error.Message);
-                }
-                finally
-                {
-                    engine.Stop();
-                    Progress.Value = i + 2;
-                }
+                report?.Invoke(row.ReportLine());
             }
 
             token.ThrowIfCancellationRequested();
@@ -392,15 +413,20 @@ public partial class MainWindow : Window
         finally
         {
             engine.Stop();
+            // Partial results remain available, but a cancelled sweep must not change a manual choice.
+            if (!completed || !rows.Any(r=>r.Result?.Total>0))
+                foreach (var (row, variant) in originalVariants)
+                    if (row.Profile!=variant) row.Select(variant);
             RankProfiles();
             if (previous is not null && !closing)
             {
-                Choose(rows.First(row => row.Profile == previous));
+                Choose(rows.First(row => row.Name == previous.Name));
                 try
                 {
                     RejectForeignEngine();
                     await engine.StartAsync(previous, CancellationToken.None);
-                    if (!closing) _ = CheckSoundCloudAsync(Selected!);
+                    if (!closing && Selected?.Profile == previous) _ = CheckSoundCloudAsync(Selected);
+                    else if (!closing) SetStatus($"Восстановлен {previous.DisplayName}. Для смены варианта остановите профиль.");
                 }
                 catch (Exception error)
                 {
@@ -457,7 +483,7 @@ public partial class MainWindow : Window
         catch (Exception error)
         {
             if (soundCloudProbe == probe && !closing)
-                SetStatus($"Не удалось проверить SoundCloud. {error.Message}", true);
+                SetStatus($"Не удалось проверить SoundCloud. {Diagnostics.SafeError(error)}", true);
         }
         finally
         {

@@ -7,21 +7,21 @@ namespace BlankLink.Client;
 internal static class Ranking
 {
     private const string Key = @"HKEY_CURRENT_USER\Software\Rezon";
-    private const string Value = "LastOrder31";
+    private const string Value = "Order48";
 
     private static double Ms(double? ms) => ms is double value && double.IsFinite(value) && value >= 0
         ? value : double.PositiveInfinity;
 
     private static double[] Times(Measurement? m) =>
     [
-        Ms(m?.Discord > 0 ? m.DiscordTcp : null),
-        Ms(m?.YouTube > 0 ? m.YouTubeMilliseconds : null),
+        Ms(m?.DiscordReady == true ? m.DiscordScore : null),
+        Ms(m?.YouTube >= 3 ? m.YouTubeScore : null),
         Ms(m?.SoundCloud.Complete == true ? m.SoundCloud.ElapsedMs : null)
     ];
 
-    // Two HTTPS endpoints per service, two requests each. A count of 3 proves both responded.
+    // A healthy Discord result requires a real Gateway Hello and repeated TCP probes.
     internal static bool Available(Measurement? m) =>
-        m is { Discord: >= 3, YouTube: >= 3, SoundCloud.Complete: true, DiscordTcp: not null, YouTubeMilliseconds: not null };
+        m is { DiscordReady: true, YouTube: >= 3, SoundCloud.Complete: true, YouTubeMilliseconds: not null };
 
     internal static ProfileRow[] Sort(ProfileRow[] rows)
     {
@@ -48,26 +48,24 @@ internal static class Ranking
     {
         try
         {
-            Registry.SetValue(Key,Value,rows.Select(x => x.Name).ToArray(), RegistryValueKind.MultiString);
+            Registry.SetValue(Key,Value,rows.Select(x => x.Name + "|" + x.Variant).ToArray(), RegistryValueKind.MultiString);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         { return false; }
     }
 
-    internal static ProfileRow[] Restore(ProfileRow[] defaults)
+    internal static ProfileRow[] Restore(ProfileRow[] defaults, Strategy[] candidates)
     {
         try
         {
-            if (Registry.GetValue(Key,Value,null) is string[] names &&
-                names.Length == defaults.Length && names.Distinct().Count() == defaults.Length)
-            {
-                for(int i=0;i<names.Length;i++)
-                    if(names[i]=="Аня")names[i]="Злата<?3";
-                if(names.Distinct().Count()!=defaults.Length)return defaults;
-                var byName = defaults.ToDictionary(r => r.Name);
-                if (names.All(byName.ContainsKey)) return names.Select(n => byName[n]).ToArray();
-            }
+            if (Registry.GetValue(Key,Value,null) is not string[] values || values.Length!=defaults.Length)
+                return defaults;
+            var options=candidates.ToDictionary(p=>p.Name+"|"+p.Code,StringComparer.Ordinal);
+            if(!values.All(options.ContainsKey))return defaults;
+            var selected=values.Select(value=>options[value]).ToArray();
+            if(selected.Select(p=>p.Name).Distinct().Count()!=defaults.Length)return defaults;
+            return selected.Select(p=>new ProfileRow(p)).ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException) { }
         return defaults;

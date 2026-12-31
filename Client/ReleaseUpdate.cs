@@ -30,7 +30,7 @@ internal static class ReleaseUpdate
 {
     const string Releases="https://github.com/sluntik33-hub/Blank_link/releases";
     const int Limit=220*1024*1024;
-    static readonly HttpClient Http=new(){Timeout=TimeSpan.FromMinutes(8)};
+    static readonly HttpClient Http=new(new HttpClientHandler{UseCookies=false}){Timeout=TimeSpan.FromMinutes(8)};
     internal static readonly Version Installed=typeof(ReleaseUpdate).Assembly.GetName().Version!;
     internal static async Task<ReleaseInfo> Latest()
     {
@@ -60,26 +60,31 @@ internal static class ReleaseUpdate
     internal static async Task<bool> OfferAtStartup()
     {
         ReleaseInfo release;
-        try{release=await Latest();}catch(Exception ex){MessageBox.Show(ex.Message,"Не удалось получить обновление");return false;}
+        try{release=await Latest();}catch(Exception ex){MessageBox.Show(ClientError.Describe(ex,update:true),"Не удалось получить обновление");return false;}
         if(!Newer(release))return false;
 
         using var cancel=new CancellationTokenSource();
         var progress=new DownloadWindow();
         progress.Closed+=(_,_)=>cancel.Cancel();
         progress.Show();
+        string? staged=null;
         try
         {
             string helper=await Stage(release,new Progress<(long,long?)>(progress.Update),cancel.Token);
+            staged=Path.GetDirectoryName(helper);
             await progress.Complete(cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
-            var start=new ProcessStartInfo(helper){UseShellExecute=false};
-            start.ArgumentList.Add("--apply-release");start.ArgumentList.Add(Environment.ProcessPath!);
-            using var child=Process.Start(start)??throw new IOException("Не удалось открыть установщик.");
+            using var child=await Task.Run(()=>StartVerified(helper,release.ExeHash,"--apply-release",Environment.ProcessPath!,cancel.Token),cancel.Token);
+            staged=null; // The restarted client now owns cleanup.
             return true;
         }
         catch(OperationCanceledException){return false;}
-        catch(Exception ex){MessageBox.Show(ex.Message,"Не удалось обновить Blank_link");return false;}
-        finally{progress.Close();}
+        catch(Exception ex){MessageBox.Show(ClientError.Describe(ex,update:true),"Не удалось обновить Blank_link");return false;}
+        finally
+        {
+            progress.Close();
+            if(staged is not null)await CleanStage(staged);
+        }
     }
 
     static async Task<string> Stage(ReleaseInfo info,IProgress<(long,long?)> progress,CancellationToken ct)
@@ -121,8 +126,26 @@ internal static class ReleaseUpdate
     internal static void VerifyFile(string path,string hash)
     {
         using var f=File.OpenRead(path);
+        VerifyStream(f,hash);
+    }
+
+    static void VerifyStream(Stream f,string hash)
+    {
         if(!Convert.ToHexString(SHA256.HashData(f)).Equals(hash,StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Контрольная сумма файла отличается.");
+    }
+
+    internal static Process StartVerified(string path,string hash,string command,string argument,CancellationToken ct)
+    {
+        // Keep the verified image read-only and deny replacement until Windows
+        // has opened it, including after the progress animation and file swap.
+        using var image=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        VerifyStream(image,hash);
+        ct.ThrowIfCancellationRequested();
+        var start=new ProcessStartInfo(path){UseShellExecute=false};
+        start.ArgumentList.Add(command);
+        start.ArgumentList.Add(argument);
+        return Process.Start(start)??throw new IOException("Не удалось открыть приложение.");
     }
 
     internal static async Task Apply(string path)
@@ -130,13 +153,16 @@ internal static class ReleaseUpdate
         string self=Environment.ProcessPath!;
         string folder=Path.GetDirectoryName(self)!;
         string manifest=Path.Combine(folder,"update-v1.json");
-        var info=JsonSerializer.Deserialize<ReleaseInfo>(await File.ReadAllTextAsync(manifest));
+        ReleaseInfo? info;
+        using(var input=File.OpenRead(manifest))
+        {
+            if(input.Length is <=0 or >8192)throw new InvalidDataException("Недопустимый размер манифеста.");
+            info=await JsonSerializer.DeserializeAsync<ReleaseInfo>(input);
+        }
         if(info?.Trusted()!=true || Installed.ToString(3)!=info.Version)throw new InvalidDataException("Некорректный выпуск.");
         path=Path.GetFullPath(path);
         await InstallVerified(info,self,path);
-        var restart=new ProcessStartInfo(path){UseShellExecute=false};
-        restart.ArgumentList.Add("--updated");restart.ArgumentList.Add(folder);
-        using var app=Process.Start(restart);
+        using var app=StartVerified(path,info.ExeHash,"--updated",folder,CancellationToken.None);
     }
 
     internal static async Task InstallVerified(ReleaseInfo info,string self,string path)

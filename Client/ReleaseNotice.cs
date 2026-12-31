@@ -63,7 +63,7 @@ public partial class MainWindow
             using var child=Process.Start(start)??throw new IOException("Не удалось перезапустить клиент.");
             Quit();
         }
-        catch(Exception ex){if(manual&&IsActive&&!closing)MessageBox.Show(this,ex.Message,"Не удалось проверить обновления");}
+        catch(Exception ex){if(manual&&IsActive&&!closing)MessageBox.Show(this,ClientError.Describe(ex,update:true),"Не удалось проверить обновления");}
         finally{checkingRelease=false;}
     }
 }

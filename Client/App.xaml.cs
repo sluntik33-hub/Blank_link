@@ -26,7 +26,7 @@ public partial class App : Application
         {
             if(elevated){Shutdown(2);return;}
             try{await ReleaseUpdate.Apply(installPath);Shutdown();}
-            catch(Exception ex){MessageBox.Show(ex.Message,"Обновление Blank_link");Shutdown(1);}
+            catch(Exception ex){MessageBox.Show(ClientError.Describe(ex,update:true),"Обновление Blank_link");Shutdown(1);}
             return;
         }
         bool updated=!elevated && e.Args is ["--updated",_];
@@ -56,7 +56,7 @@ public partial class App : Application
                 }
             }
             catch (Win32Exception error) when (error.NativeErrorCode == 1223) { }
-            catch (Exception error) { MessageBox.Show(error.Message, "Blank_link"); }
+            catch (Exception error) { MessageBox.Show(ClientError.Describe(error), "Blank_link"); }
             Shutdown();
             return;
         }
@@ -88,7 +88,7 @@ public partial class App : Application
         }
         catch (Exception error)
         {
-            MessageBox.Show(error.Message, "Blank_link");
+            MessageBox.Show(ClientError.Describe(error), "Blank_link");
             Shutdown(1);
         }
     }
@@ -139,8 +139,8 @@ public partial class App : Application
                 case "--verify-payload":
                     using (var package = new Package(false))
                     using (var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write)))
-                        foreach (var profile in package.Profiles)
-                            writer.WriteLine($"{profile.Name} · параметров {profile.Arguments.Length} · SoundCloud TLS + QUIC");
+                        foreach (var profile in package.Candidates)
+                            writer.WriteLine($"{profile.DisplayName} · параметров {profile.Arguments.Length} · SoundCloud TLS + QUIC");
                     break;
                 case "--verify-network":
                     var result = await NetworkTest.MeasureAsync(CancellationToken.None);
@@ -177,7 +177,7 @@ public partial class App : Application
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine(error);
+            Console.Error.WriteLine(ClientError.Describe(error));
             Shutdown(1);
         }
     }

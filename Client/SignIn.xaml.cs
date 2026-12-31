@@ -25,6 +25,7 @@ public partial class SignIn:Window
         }
         Loaded+=(_,_)=>User.Focus();
         Closing+=(_,e)=>{if(signing)e.Cancel=true;};
+        Closed+=(_,_)=>Secret.Clear();
     }
     void Error(string text)
     {
@@ -46,6 +47,8 @@ public partial class SignIn:Window
         string login=User.Text.Trim(),password=Secret.Password.Trim();
         if(login.Length==0||password.Length==0){Error("Введите логин и пароль из Telegram.");return;}
         signing=true;Submit.IsEnabled=false;Submit.Content="Проверка…";
+        Secret.Clear();
+        User.IsEnabled=Secret.IsEnabled=false;
         bool ok=false;
         try
         {
@@ -53,7 +56,13 @@ public partial class SignIn:Window
             if(!ok)Error("Данные не подошли. Получите свежий пароль у @Blank_link_bot и проверьте логин.");
         }
         catch{Error("Не удалось сохранить вход. Проверьте доступ к профилю Windows.");}
-        finally{signing=false;Secret.Clear();Submit.Content="Войти";Submit.IsEnabled=true;}
+        finally
+        {
+            password=string.Empty;
+            signing=false;
+            Submit.Content="Войти";
+            User.IsEnabled=Secret.IsEnabled=Submit.IsEnabled=true;
+        }
         if(ok)DialogResult=true;
         else Secret.Focus();
     }

@@ -12,6 +12,7 @@ internal sealed partial class Engine(string bin) : IDisposable
     private SafeFileHandle? job;
     internal event Action? Exited;
     internal Strategy? Current { get; private set; }
+    internal string? LastInterruption { get; private set; }
     internal bool Running => process is { HasExited: false };
     internal int? Pid => Running ? process?.Id : null;
 
@@ -51,9 +52,10 @@ internal sealed partial class Engine(string bin) : IDisposable
             if (!Running)
             {
                 string detail = (await stderr.WaitAsync(token)).Trim();
-                throw new InvalidOperationException(detail.Length == 0
-                    ? $"winws2 завершился с кодом {process.ExitCode}."
-                    : detail[..Math.Min(detail.Length, 800)]);
+                string reason=detail.Contains("WinDivert",StringComparison.OrdinalIgnoreCase)
+                    ? " Проверьте драйвер WinDivert и другие сетевые программы." : "";
+                LastInterruption=$"{profile.Code} · ошибка запуска {process.ExitCode} · {DateTime.UtcNow:u}";
+                throw new InvalidOperationException($"winws2 завершился с кодом {process.ExitCode}."+reason);
             }
 
             Current = profile;
@@ -67,6 +69,9 @@ internal sealed partial class Engine(string bin) : IDisposable
 
     internal void Stop()
     {
+        // Check before disposing the job, so normal stops are never counted as failures.
+        if (Current is { } profile && process is { HasExited:true })
+            LastInterruption=$"{profile.Code} · код выхода {process.ExitCode} · {DateTime.UtcNow:u}";
         Current = null;
         job?.Dispose();
         job = null;

@@ -188,7 +188,22 @@
                                    TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,7,0,0">
                             <Ellipse x:Name="Indicator" Width="8" Height="8" Margin="0,1,8,0"/>
-                            <TextBlock x:Name="EngineState" Style="{StaticResource Small}" FontSize="15"/>
+                            <TextBlock x:Name="EngineState" Style="{StaticResource Small}" FontSize="15" MaxWidth="225" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="VariantButton" Click="ShowVariants" Margin="12,0,0,0" Padding="10,5" FontSize="13"
+                                    AutomationProperties.Name="Выбор варианта профиля" ToolTipService.ShowOnDisabled="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="VariantCaption" Text="Вариант"/>
+                                    <Path Stroke="{Binding Foreground,ElementName=VariantButton}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Data="M0,0 L4,4 L8,0" VerticalAlignment="Center" Margin="9,0,1,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Popup x:Name="Variants" Placement="Bottom" PlacementTarget="{Binding ElementName=VariantButton}"
+                                   StaysOpen="False" AllowsTransparency="True" VerticalOffset="5" PreviewKeyDown="VariantKey">
+                                <Border Background="{DynamicResource Plate}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
+                                        CornerRadius="16" Padding="8" MinWidth="320" MaxWidth="390" TextElement.FontFamily="{StaticResource BodyFace}">
+                                    <StackPanel x:Name="VariantChoices" KeyboardNavigation.TabNavigation="Cycle"/>
+                                </Border>
+                            </Popup>
                         </StackPanel>
                     </StackPanel>
                     <local:SceneView x:Name="Agent" Grid.Row="1" Visibility="Collapsed" Margin="0,6,0,2"
