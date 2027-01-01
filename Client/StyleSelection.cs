@@ -14,7 +14,7 @@ public partial class MainWindow
 
     private void SceneChosen(object sender,SelectionChangedEventArgs args)
     {
-        if(SceneBox.SelectedItem is not StyleInfo choice || visualStyle==choice)return;
+        if(IsPhotoMode || SceneBox.SelectedItem is not StyleInfo choice || visualStyle==choice)return;
         visualStyle=choice;
         Palette.Apply(Resources,edition,choice);
         LoadDial();
@@ -25,6 +25,14 @@ public partial class MainWindow
 
     private void LoadDial()
     {
+        if(IsPhotoMode)
+        {
+            Cap.Visibility=MoonPlate.Visibility=Visibility.Collapsed;
+            Power.Width=Power.Height=184;
+            PowerLabel.FontSize=19;
+            Dial.Source=null;
+            return;
+        }
         bool moon=visualStyle.Id==VisualStyle.Asteroids;
         Cap.Visibility=moon?Visibility.Collapsed:Visibility.Visible;
         MoonPlate.Visibility=moon?Visibility.Visible:Visibility.Collapsed;
@@ -60,18 +68,18 @@ public partial class MainWindow
         AutomationProperties.SetName(AnimateButton,label);
         PowerGlyph.Data=state switch
         {
-            LinkPhase.Idle=> visualStyle.Symbol,
+            LinkPhase.Idle=> IsPhotoMode ? StyleInfo.All[1].Symbol : visualStyle.Symbol,
             LinkPhase.Running=>StyleInfo.Stop,
             _=>StyleInfo.Hour
         };
-        bool solid=state==LinkPhase.Running || (state==LinkPhase.Idle &&
+        bool solid=state==LinkPhase.Running || (!IsPhotoMode && state==LinkPhase.Idle &&
             visualStyle.Id is VisualStyle.Orbit or VisualStyle.Polar);
-        PowerGlyph.Width=PowerGlyph.Height=state==LinkPhase.Running?38:visualStyle.Id==VisualStyle.Asteroids?40:49;
+        PowerGlyph.Width=PowerGlyph.Height=state==LinkPhase.Running?38:IsPhotoMode?44:visualStyle.Id==VisualStyle.Asteroids?40:49;
         var ink=(Brush)Resources["PowerInk"];
         PowerGlyph.Stroke=solid?null:ink;
         PowerGlyph.Fill=solid?ink:null;
-        PowerGlyph.StrokeThickness=visualStyle.Id==VisualStyle.Flow?6:5;
-        SymbolGlow.Opacity=visualStyle.Id is VisualStyle.Circuit or VisualStyle.Prism or VisualStyle.Asteroids ? .12:.78;
+        PowerGlyph.StrokeThickness=IsPhotoMode?4.7:visualStyle.Id==VisualStyle.Flow?6:5;
+        SymbolGlow.Opacity=IsPhotoMode?.16:visualStyle.Id is VisualStyle.Circuit or VisualStyle.Prism or VisualStyle.Asteroids ? .12:.78;
         if(!MotionEnabled)
         {
             SwitchScale.BeginAnimation(ScaleTransform.ScaleXProperty,null);

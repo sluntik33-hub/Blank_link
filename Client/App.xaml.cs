@@ -142,6 +142,18 @@ public partial class App : Application
                         foreach (var profile in package.Candidates)
                             writer.WriteLine($"{profile.DisplayName} · параметров {profile.Arguments.Length} · SoundCloud TLS + QUIC");
                     break;
+                case "--verify-wallpapers":
+                    using (var report = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write)))
+                    {
+                        foreach (var item in WallpaperCatalog.All)
+                        {
+                            var frame = PhotoFrames.Read(item.Id, PhotoStage.SceneWidth);
+                            if (frame.PixelWidth != 1280 || frame.PixelHeight != 720 || item.Layers.Length == 0)
+                                throw new InvalidDataException("Ошибка размеров фона.");
+                            report.WriteLine($"{item.Id} · {item.Title} · {item.Category} · {frame.PixelWidth}×{frame.PixelHeight} · {item.Layers.Length}");
+                        }
+                    }
+                    break;
                 case "--verify-network":
                     var result = await NetworkTest.MeasureAsync(CancellationToken.None);
                     using (var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write)))
@@ -188,6 +200,7 @@ public partial class App : Application
         MainWindow = window;
         try
         {
+            if(!gallery) window.ChoosePhoto(WallpaperCatalog.Default);
             window.Show();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             if(gallery)

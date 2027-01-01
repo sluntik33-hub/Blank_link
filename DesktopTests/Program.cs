@@ -28,6 +28,57 @@ public partial class App : Application
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         base.OnStartup(args);
+        if (args.Args is ["--photo-performance", ..])
+        {
+            try
+            {
+                if (args.Args.Length > 2) throw new ArgumentException("Usage: --photo-performance [report.json]");
+                await PhotoPerformance(args.Args.ElementAtOrDefault(1) ?? "photo-performance.json");
+                Shutdown(0);
+            }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine(error);
+                Shutdown(1);
+            }
+            return;
+        }
+        if (args.Args is ["--photo-film",string tool,string destinationFile])
+        {
+            try { await PhotoFilm(tool,destinationFile); Shutdown(0); }
+            catch(Exception e) { Console.Error.WriteLine(e); Shutdown(1); }
+            return;
+        }
+        if (args.Args is ["--live-photos", string liveReport])
+        {
+            try
+            {
+                await LivePhotoChecks(liveReport);
+                Console.WriteLine($"PASS {checks} live checks");
+                Shutdown(0);
+            }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine(error);
+                Shutdown(1);
+            }
+            return;
+        }
+        if (args.Args is ["--photo-checks", string photoDirectory])
+        {
+            try
+            {
+                await PhotoChecks(photoDirectory);
+                Console.WriteLine($"PASS {checks} photo checks");
+                Shutdown(0);
+            }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine(error);
+                Shutdown(1);
+            }
+            return;
+        }
         if(args.Args is ["--profile-checks",string previewDirectory])
         {
             try { await ProfileChecks(previewDirectory); Shutdown(0); }
@@ -96,6 +147,47 @@ public partial class App : Application
                 diagnostic.Close();
                 Shutdown(0);
             }catch(Exception ex){Console.Error.WriteLine(ex);Shutdown(1);}
+            return;
+        }
+        if(args.Args is ["--release-download", string expected, _, ..])
+        {
+            try
+            {
+                var release = await ReleaseUpdate.Latest();
+                Require(release.Trusted() && release.Version == expected, $"signed latest version {release.Version}");
+                using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(8));
+                string image = await ReleaseUpdate.Stage(release, new Progress<(long,long?)>(), deadline.Token);
+                try
+                {
+                    ReleaseUpdate.VerifyFile(image, release.ExeHash);
+                    var actual = FileVersionInfo.GetVersionInfo(image);
+                    Require(actual.ProductName == "Blank_link" && actual.FileVersion == expected + ".0",
+                        "downloaded archive and Windows executable match the manifest");
+                    foreach (string original in args.Args.Skip(2))
+                    {
+                        var dir = Directory.CreateTempSubdirectory("BlankLinkDownloadTest-");
+                        string target = Path.Combine(dir.FullName, "Blank_link.exe");
+                        try
+                        {
+                            File.Copy(original, target);
+                            string? before = FileVersionInfo.GetVersionInfo(target).FileVersion;
+                            await ReleaseUpdate.InstallVerified(release, image, target);
+                            ReleaseUpdate.VerifyFile(target, release.ExeHash);
+                            Require(FileVersionInfo.GetVersionInfo(target).FileVersion == actual.FileVersion,
+                                $"temporary update {before} to {actual.FileVersion}");
+                            bool rejected = false;
+                            try { await ReleaseUpdate.InstallVerified(release, image, target); }
+                            catch (InvalidDataException) { rejected = true; }
+                            Require(rejected, "already installed version cannot be applied twice");
+                        }
+                        finally { File.Delete(target); dir.Delete(); }
+                    }
+                }
+                finally { await ReleaseUpdate.CleanStage(Path.GetDirectoryName(image)!); }
+                Require(!File.Exists(image), "download staging removed");
+                Shutdown(0);
+            }
+            catch(Exception ex) { Console.Error.WriteLine(ex); Shutdown(1); }
             return;
         }
         if(args.Args is ["--release-check",string manifest,string source,string previous])

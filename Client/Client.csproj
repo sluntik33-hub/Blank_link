@@ -6,11 +6,15 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile><DebugType>none</DebugType>
+    <!-- Map assemblies on demand. Compressing them inside the EXE added ~60 MiB of
+         private memory to the WPF benchmark. The distribution ZIP is compressed. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Blank_link</AssemblyName><RootNamespace>BlankLink.Client</RootNamespace>
     <ApplicationIcon>..\Brand\Blank_link.ico</ApplicationIcon>
-    <Product>Blank_link</Product><Version>4.8.0</Version>
+    <Product>Blank_link</Product><Version>4.9.1</Version>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
@@ -22,6 +26,8 @@
     <Resource Include="..\Brand\Blank_link.ico" Link="Blank_link.ico"/>
     <Resource Include="..\Brand\Blank_link.png" Link="Blank_link.png"/>
     <Resource Include="Art\*.png" Exclude="Art\PrismFar*.png;Art\PrismNear*.png"/>
+    <EmbeddedResource Include="Wallpapers\*.jpg" LogicalName="Photos.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Wallpapers\Margins\*.jpg" LogicalName="Margins.%(Filename)%(Extension)" />
     <EmbeddedResource Include="*.glsl" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Flowseal.zip" LogicalName="Flowseal.zip"/>
     <EmbeddedResource Include="SoundCloud.html" LogicalName="SoundCloud.html"/>

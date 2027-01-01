@@ -24,6 +24,8 @@
     <Resource Include="..\Brand\Blank_link.png" Link="Blank_link.png"/>
     <Resource Include="..\Client\Art\*.png" Exclude="..\Client\Art\PrismFar*.png;..\Client\Art\PrismNear*.png" Link="Art\%(Filename)%(Extension)"/>
     <EmbeddedResource Include="..\Client\*.glsl" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Client\Wallpapers\*.jpg" LogicalName="Photos.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Client\Wallpapers\Margins\*.jpg" LogicalName="Margins.%(Filename)%(Extension)" />
     <Resource Include="..\Client\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)"/>
     <EmbeddedResource Include="..\Client\Flowseal.zip" LogicalName="Flowseal.zip"/>
     <EmbeddedResource Include="..\Client\SoundCloud.html" LogicalName="SoundCloud.html"/>

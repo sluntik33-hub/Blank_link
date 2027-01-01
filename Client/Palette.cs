@@ -93,6 +93,16 @@ internal static class Palette
         Define("Focus",      "ACCDFF", "1252C6", "EFB1FF");
         resources["ShadowColor"] = ColorOf(light ? "455D8A" : "000000");
         resources["GlowColor"] = ColorOf(Pick("5292FF","2569DD","F191FC"));
+        resources["HeaderShade"] = light ? Fade(90,"EAF7FAFF","D8F7FAFF","9EF7FAFF","36F7FAFF","00F7FAFF") :
+            Fade(90,"D0080B12","B6080B12","7F080B12","2E080B12","00080B12");
+        resources["GlassWash"] = light ? Fade(68,"D5FFFFFF","C0F3F8FF","B8EDF4FF") :
+            rgb ? Fade(70,"B2141023","A60E0D20","AF0B152C") : Fade(70,"B00B101B","A5080D18","B009101B");
+        resources["GlassRim"] = light ? Fade(61,"FFFFFFFF","CBFFFFFF","4BFFFFFF","97FFFFFF") :
+            rgb ? Fade(65,"C2FFF0EB","6EE99DD8","38AA92FF","7A8EEAFF") : Fade(65,"AAFFFFFF","50F3F7FF","1BDCEAFA","64FFFFFF");
+        resources["GlassLens"] = rgb ? Fade(70,"B690649A","A329193B","B016192E","9834658C") :
+            Fade(70,"9569778C","9C1D2639","AA0B1221","86152033");
+        resources["LensRim"] = rgb ? Fade(54,"FFFDEB","FC94B9","A09B89FF","62E2FF","FFFFFF") :
+            Fade(54,"FFFFFF","D4FFFFFF","53E4F6FF","A7E6EFFF","FAFFFFFF");
         resources["Surface"] = light ? Fade(80,"FFFFFF","F8FAFF") :
             rgb ? Fade(75,"211C2A","141218","121117") : Fade(78,"1F2027","16171C","131419");
         resources["Edge"] = light ? Fade(100,"FFFFFF","F1F4FA","D5DDEA") :
@@ -116,6 +126,19 @@ internal static class Palette
         resources["Spectrum"] = Fade(45,"FF7166","FFD05F","66FFF5","5496FF","E474FF");
         Define("HoverPlate", "242B3A","FFFFFF","30283B");
         Define("InputEdge", "39445D","C6D4EB","504461");
+        Define("ToolFill", "1AFFFFFF","6DFFFFFF","1FFFF4FF");
+        if (scene is null)
+        {
+            // Secondary information must stay legible on a bright sky or dark mountain.
+            Define("Sub", "D6DFEE", "354361", "E8E2F3");
+            Define("Radio", "88ECF3FF", "88465878", "8DF7E6FF");
+            Define("TrackBack", "720A101A", "70FFFFFF", "660F0C1B");
+            Define("Divider", "37E9F0FF", "34475A77", "3AEDE4FF");
+            Define("Status", "A6D4FF", "103F94", "A7EFFF");
+            Define("Alert", "FFC9B9", "8F1727", "FFC2DF");
+            resources["Selected"] = light ? Fade(12,"EFBAD6FF","C6EAF3FF") :
+                rgb ? Fade(12,"DB6D326F","C2472F60","B121304C") : Fade(12,"DE28549B","C629467F","B51F3458");
+        }
         if (scene is not null)
             scene.Apply(resources,theme);
         foreach (var key in new[] { "Tip", "Ink", "Edge" })

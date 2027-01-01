@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly Engine engine;
     private ProfileRow[] rows;
     private readonly bool preview;
+    private readonly bool animatePreview;
     private Edition edition;
     private CancellationTokenSource? operation;
     private Task? work;
@@ -29,22 +30,24 @@ public partial class MainWindow : Window
     private double spinSpeed;
     private readonly Geometry cancelGlyph = Geometry.Parse("M3,2 L17,16 M17,2 L3,16");
     private readonly Geometry testGlyph;
-    private bool MotionEnabled => !preview && !paused && intro is null && !closing && IsActive && IsVisible && WindowState != WindowState.Minimized &&
+    private bool MotionEnabled => (!preview || animatePreview) && !paused && intro is null && !closing && IsActive && IsVisible && WindowState != WindowState.Minimized &&
         SystemParameters.ClientAreaAnimation;
     private bool Busy => operation is not null;
     private ProfileRow? Selected => Profiles.SelectedItem as ProfileRow;
 
-    internal MainWindow(Edition? previewTheme = null,LocalSession? account=null,EventWaitHandle? wake=null)
+    internal MainWindow(Edition? previewTheme = null,LocalSession? account=null,EventWaitHandle? wake=null,bool animatePreview=false)
     {
         InitializeComponent();
         testGlyph = TestIcon.Data;
         preview = previewTheme.HasValue;
+        this.animatePreview = preview && animatePreview;
         if (!preview) FitDisplay();
         edition = previewTheme ?? Palette.Read();
         paused = !preview && Palette.ReadInt("MotionPaused")==1;
         int styleId = preview ? 0 : Palette.ReadInt("Scene");
         visualStyle = StyleInfo.All.FirstOrDefault(x=>(int)x.Id==styleId) ?? StyleInfo.All[0];
-        Palette.Apply(Resources, edition,visualStyle);
+        InitializeWallpapers();
+        Palette.Apply(Resources, edition, IsPhotoMode ? null : visualStyle);
         var selectedTheme = edition switch
         {
             Edition.Light => LightTheme,
@@ -112,9 +115,9 @@ public partial class MainWindow : Window
         var next = sender == LightTheme ? Edition.Light : sender == RgbTheme ? Edition.Rgb : Edition.Dark;
         if (next == edition) return;
         edition = next;
-        Palette.Apply(Resources, edition,visualStyle);
+        Palette.Apply(Resources, edition, IsPhotoMode ? null : visualStyle);
         LoadDial();
-        if(settingsOpen)UpdateSamples();
+        if(settingsOpen && !IsPhotoMode)UpdateSamples();
         SyncScene();
         if (!preview && !Palette.Save(edition))
             SetStatus("Тема изменена до закрытия окна. Windows запретила сохранение настройки.", true);
@@ -186,6 +189,7 @@ public partial class MainWindow : Window
         SelectionLabel.Caption = Selected?.Name ?? "Профили";
         SelectionLabel.ToolTip = Selected?.Profile.Description;
         VariantCaption.Text = Selected?.Variant ?? "Вариант";
+        VariantButton.Visibility = testing ? Visibility.Collapsed : Visibility.Visible;
         VariantButton.IsEnabled = !Busy && Selected!=null && !running;
         VariantButton.ToolTip=running ? "Для смены варианта остановите профиль." : "Выбрать основной или резервный вариант";
         EngineState.Text = testing ? "Проверка соединения" : Busy ? "Изменение подключения…" :
@@ -365,7 +369,7 @@ public partial class MainWindow : Window
                 foreach (var option in package.Candidates.Where(p=>p.Name==row.Name))
                 {
                     token.ThrowIfCancellationRequested();
-                    SetStatus($"Проверка {++progress} из {package.Candidates.Length}    {option.DisplayName}");
+                    SetStatus(ProfileTestStatus(++progress, package.Candidates.Length, row.Name));
                     RejectForeignEngine();
                     try
                     {
@@ -449,6 +453,9 @@ public partial class MainWindow : Window
         for (int i = 0; i < rows.Length; i++) rows[i].Position = i + 1;
         Profiles.ItemsSource = rows;
     }
+
+    internal static string ProfileTestStatus(int current, int total, string name) =>
+        $"Проверка {current} из {total} · {name}";
 
     private void RankProfiles()
     {

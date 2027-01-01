@@ -87,8 +87,9 @@ internal static class ReleaseUpdate
         }
     }
 
-    static async Task<string> Stage(ReleaseInfo info,IProgress<(long,long?)> progress,CancellationToken ct)
+    internal static async Task<string> Stage(ReleaseInfo info,IProgress<(long,long?)> progress,CancellationToken ct)
     {
+        if(!info.Trusted())throw new InvalidDataException("Проверка подписи обновления не прошла.");
         var dir=Directory.CreateTempSubdirectory("BlankLinkUpdate-");
         string zip=Path.Combine(dir.FullName,"release.zip"), exe=Path.Combine(dir.FullName,"Blank_link.exe");
         try{

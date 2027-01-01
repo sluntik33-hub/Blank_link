@@ -25,6 +25,13 @@ public partial class MainWindow
             e.Handled = true;
             return;
         }
+        if (settingsOpen && IsPhotoMode &&
+            (e.Key == Key.F11 || (PhotoReview.Visibility == Visibility.Visible && e.Key == Key.Escape)))
+        {
+            ShowPhotoReview(PhotoReview.Visibility != Visibility.Visible);
+            e.Handled = true;
+            return;
+        }
         if(e.Key==Key.Escape&&settingsOpen || e.Key==Key.OemComma && Keyboard.Modifiers==ModifierKeys.Control)
         {
             e.Handled=true;OpenSettings(!settingsOpen);
@@ -34,12 +41,14 @@ public partial class MainWindow
     internal void OpenSettings(bool show)
     {
         if(show==settingsOpen)return;
+        if(!show && PhotoReview.Visibility == Visibility.Visible) ShowPhotoReview(false);
         settingsOpen=show;
-        if(show)UpdateSamples();
+        if(show && !IsPhotoMode)UpdateSamples();
         var primary=show?Visibility.Collapsed:Visibility.Visible;
         var settings=show?Visibility.Visible:Visibility.Collapsed;
         ProfilePanel.Visibility=ActiveTitle.Visibility=Metrics.Visibility=MetricsShadow.Visibility=primary;
         Appearance.Visibility=ArtControls.Visibility=settings;
+        if(show && IsPhotoMode)PhotoPicker.SelectPhoto(CurrentPhoto);
         gearGeometry??=Gear.Data;
         Gear.Data=show?Back:gearGeometry;
         string label=show?"Вернуться к профилям":"Настройки";
@@ -51,7 +60,8 @@ public partial class MainWindow
         // the transient scale of the gear halfway through a focus change.
         if(!preview)
         {
-            if(show)SceneBox.Focus();
+            if(show && IsPhotoMode)PhotoPicker.FocusSelection();
+            else if(show)SceneBox.Focus();
             else SettingsButton.Focus();
         }
         if(MotionEnabled)
@@ -61,12 +71,37 @@ public partial class MainWindow
         }
     }
 
+    private void ChangePhotoView(object sender, RoutedEventArgs e) => ShowPhotoReview(sender == ExpandPhoto);
+    private void ReviewClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource == PhotoReview) ShowPhotoReview(false);
+    }
+
+    private void ShowPhotoReview(bool enabled)
+    {
+        if (!settingsOpen || !IsPhotoMode) return;
+        PhotoReview.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        TitleShade.Opacity = enabled ? 0 : 1;
+        WindowBar.Visibility = SettingsBoard.Visibility = enabled ? Visibility.Hidden : Visibility.Visible;
+        if (!preview) (enabled ? ReturnToGallery : ExpandPhoto).Focus();
+    }
+
     private void StageResized(object sender,SizeChangedEventArgs args)=>Planet?.Remeasure();
 
     internal Task WaitForScene()=>Planet.WaitForFrame();
 
     private bool PresentScenes(LinkPhase phase)
     {
+        if(IsPhotoMode)
+        {
+            Planet.Present(false,false,AgentColors.Lunar(edition));
+            Crystals.Present(Loose,false,edition==Edition.Rgb,false);
+            Artwork.ReleaseLayers();
+            Dial.Source=null;
+            DialAssembly.Visibility=Visibility.Visible;
+            PresentWallpaper();
+            return false;
+        }
         bool planet=visualStyle.Id==VisualStyle.Asteroids;
         bool visible=!closing&&IsVisible&&WindowState!=WindowState.Minimized;
         bool motion=MotionEnabled;

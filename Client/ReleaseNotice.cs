@@ -16,14 +16,15 @@ public partial class MainWindow
         timer.Tick+=async (_,_)=>await ShowRelease(false);
         void RefreshTimer()
         {
-            timer.IsEnabled=IsVisible && WindowState!=WindowState.Minimized && !closing;
+            timer.IsEnabled=IsVisible && IsActive && WindowState!=WindowState.Minimized && !closing;
         }
         IsVisibleChanged+=(_,_)=>RefreshTimer();
         StateChanged+=(_,_)=>RefreshTimer();
         RefreshTimer();
         Closed+=(_,_)=>timer.Stop();
         Loaded+=async (_,_)=>await ShowRelease(false);
-        Activated+=async (_,_)=>await ShowRelease(false);
+        Activated+=async (_,_)=>{RefreshTimer();await ShowRelease(false);};
+        Deactivated+=(_,_)=>RefreshTimer();
     }
     async void CheckReleaseClick(object sender,RoutedEventArgs e)=>await ShowRelease(true);
     async void PreviewUpdateClick(object sender,System.Windows.Input.MouseButtonEventArgs e)
@@ -37,7 +38,7 @@ public partial class MainWindow
     async Task ShowRelease(bool manual)
     {
         if(preview || closing || checkingRelease || Busy || WindowState==WindowState.Minimized || !IsVisible)return;
-        if(!manual && DateTime.UtcNow<nextReleaseCheck)return;
+        if(!manual && (!IsActive || DateTime.UtcNow<nextReleaseCheck))return;
         nextReleaseCheck=DateTime.UtcNow.AddMinutes(30);
         checkingRelease=true;
         try

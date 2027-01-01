@@ -64,7 +64,7 @@ internal sealed partial class DownloadWindow : Window
         };
     }
 
-    bool CanDraw=>!closed && IsVisible && WindowState!=WindowState.Minimized;
+    bool CanDraw=>!closed && IsVisible && IsActive && WindowState!=WindowState.Minimized;
     bool Animate=>!paused && SystemParameters.ClientAreaAnimation;
     void MotionChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {

@@ -70,6 +70,26 @@ public partial class MainWindow
     internal void TestChoices(string directory, Edition theme, Measurement sample)
     {
         var row=rows[0];
+        testing = true;
+        var checking = rows.Single(option => option.Name == "Даша");
+        Choose(checking);
+        SetStatus(ProfileTestStatus(6, package.Candidates.Length, checking.Name));
+        Render();
+        Require(TestStatus.Text=="Проверка 6 из 22 · Даша" &&
+                VariantButton.Visibility==Visibility.Collapsed, "test progress shows only the profile name and count");
+        Progress.Maximum = package.Candidates.Length + 1;
+        Progress.Value = 6;
+        Progress.Visibility = Visibility.Visible;
+        var root = (FrameworkElement)Content;
+        var compact = new Size(MinWidth, MinHeight);
+        root.Measure(compact);
+        root.Arrange(new Rect(compact));
+        Save(this, directory, "test-progress-" + theme);
+        Progress.Visibility = Visibility.Collapsed;
+        testing = false;
+        Choose(row);
+        Render();
+        Require(VariantButton.Visibility==Visibility.Visible, "ALT control returns when the test ends");
         foreach(var variant in package.Candidates.Where(p=>p.Name==row.Name))row.Remember(variant,sample);
         var first=BuildChoices(row);
         Require(first is not null && VariantChoices.Children.Count==4,"all variants available for first row");
