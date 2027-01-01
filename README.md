@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/sluntik33-hub/Blank_link/releases/download/v4.9.1/Blank_link-4.9.1-win-x64.zip"><strong>↓ Скачать Blank_link 4.9.1 для Windows x64</strong></a> &nbsp;·&nbsp;
   <a href="docs/bot.md">Вход через Telegram</a> &nbsp;·&nbsp;
-  <a href="docs/profiles.md">Имена и варианты ALT</a>
+  <a href="docs/profiles.md">Имена и варианты</a>
 </p>
 
 <p align="center">
